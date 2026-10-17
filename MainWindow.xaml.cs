@@ -64,6 +64,7 @@ namespace Kahya
             InitAdmin();
             InitFormat();
             InitSections();
+            InitTimer();
             UpdatePrivacyMode();
             RefreshHistory();
             Tabs.SelectedIndex = 0; // menü sekmeleri izler (SyncNav); ilk sayfayı açıkça seç

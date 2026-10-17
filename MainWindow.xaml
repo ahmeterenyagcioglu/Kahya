@@ -2323,6 +2323,34 @@
                 <TabItem x:Name="PowerTab">
                     <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,8,0">
                         <StackPanel>
+                            <Border Style="{StaticResource ToolCard}">
+                                <StackPanel>
+                                    <DockPanel Margin="0,0,0,6">
+                                        <Button x:Name="TimerBtn" DockPanel.Dock="Right" Content="Başlat" Style="{StaticResource SmallBtn}" Margin="0" Click="Timer_Click"/>
+                                        <TextBlock Style="{StaticResource CardIcon}" Text="&#xE916;"/>
+                                        <TextBlock Text="Zamanlayıcı" Style="{StaticResource CardTitle}"/>
+                                    </DockPanel>
+                                    <WrapPanel Margin="0,4,0,0">
+                                        <Border Style="{StaticResource SegBar}" Background="{DynamicResource Row}" Margin="0,0,10,8">
+                                            <StackPanel x:Name="TimerWhenPanel" Orientation="Horizontal">
+                                                <Button Content="İndirme bitince" Style="{StaticResource Seg}" Tag="download" Click="TimerWhen_Click"/>
+                                                <Button Content="30 dk sonra" Style="{StaticResource Seg}" Tag="30" Click="TimerWhen_Click"/>
+                                                <Button Content="1 saat sonra" Style="{StaticResource Seg}" Tag="60" Click="TimerWhen_Click"/>
+                                                <Button Content="2 saat sonra" Style="{StaticResource Seg}" Tag="120" Click="TimerWhen_Click"/>
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Style="{StaticResource SegBar}" Background="{DynamicResource Row}" Margin="0,0,0,8">
+                                            <StackPanel x:Name="TimerActionPanel" Orientation="Horizontal">
+                                                <Button Content="Kapat" Style="{StaticResource Seg}" Tag="shutdown" Click="TimerAction_Click"/>
+                                                <Button Content="Uyku" Style="{StaticResource Seg}" Tag="sleep" Click="TimerAction_Click"/>
+                                                <Button Content="Yeniden başlat" Style="{StaticResource Seg}" Tag="restart" Click="TimerAction_Click"/>
+                                            </StackPanel>
+                                        </Border>
+                                    </WrapPanel>
+                                    <TextBlock x:Name="TimerInfo" Style="{StaticResource Hint}" TextWrapping="Wrap"
+                                               Text="İndirme bitince: internetten gelen veri 3 dakika boyunca durunca işlem yapılır (tarayıcı, Steam… fark etmez). Kahya açık kalmalı."/>
+                                </StackPanel>
+                            </Border>
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*"/>
