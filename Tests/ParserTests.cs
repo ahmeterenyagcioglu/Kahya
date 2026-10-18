@@ -446,3 +446,115 @@ namespace Kahya.Tests
         }
     }
 }
+
+namespace Kahya.Tests
+{
+    public class FileLocksTests : IDisposable
+    {
+        readonly string _dir = Path.Combine(Path.GetTempPath(), "kahya_fl_" + Guid.NewGuid().ToString("N"));
+
+        public FileLocksTests() { Directory.CreateDirectory(_dir); }
+        public void Dispose() { try { Directory.Delete(_dir, true); } catch { } }
+
+        [Fact]
+        public void FindsCurrentProcessHoldingFile()
+        {
+            string f = Path.Combine(_dir, "a.txt");
+            using (new FileStream(f, FileMode.Create, FileAccess.ReadWrite, FileShare.None))
+            {
+                var list = FileLocks.Find(f);
+                Assert.Contains(list, p => p.Pid == System.Diagnostics.Process.GetCurrentProcess().Id);
+            }
+        }
+
+        [Fact]
+        public void FindsCurrentProcessInFolder()
+        {
+            string sub = Path.Combine(_dir, "sub");
+            Directory.CreateDirectory(sub);
+            string f = Path.Combine(sub, "b.txt");
+            using (new FileStream(f, FileMode.Create, FileAccess.ReadWrite, FileShare.None))
+            {
+                var list = FileLocks.Find(_dir);
+                Assert.Contains(list, p => p.Pid == System.Diagnostics.Process.GetCurrentProcess().Id);
+            }
+        }
+
+        [Fact]
+        public void FreeFileHasNoLocks()
+        {
+            string f = Path.Combine(_dir, "c.txt");
+            File.WriteAllText(f, "x");
+            Assert.Empty(FileLocks.Find(f));
+            Assert.Empty(FileLocks.Find(Path.Combine(_dir, "yok.txt")));
+        }
+    }
+}
+
+namespace Kahya.Tests
+{
+    using System;
+    using System.IO;
+    using System.Threading;
+    using Kahya.Core;
+    using Xunit;
+
+    public class FolderBackupTests
+    {
+        [Fact]
+        public void TokenizesKnownFolders()
+        {
+            var desktop = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+            var t = FolderBackup.Tokenize(Path.Combine(desktop, "gizli"));
+            Assert.Equal(@"{DESKTOP}\gizli", t);
+            Assert.Equal(Path.Combine(desktop, "gizli"), FolderBackup.Expand(t));
+            Assert.Equal(@"D:\Projeler", FolderBackup.Expand(FolderBackup.Tokenize(@"D:\Projeler")));
+        }
+
+        [Fact]
+        public void RoundTripRestoresInPlaceAndKeepsNewer()
+        {
+            var root = Path.Combine(Path.GetTempPath(), "kahya-fb-" + Guid.NewGuid().ToString("N"));
+            var src = Path.Combine(root, "klasor");
+            Directory.CreateDirectory(Path.Combine(src, "alt"));
+            File.WriteAllText(Path.Combine(src, "a.txt"), "eski");
+            File.WriteAllText(Path.Combine(src, "alt", "b.txt"), "b");
+            var pkg = Path.Combine(root, "yedek.kahya");
+            var ctx = new CleanContext(_ => { }, CancellationToken.None);
+            try
+            {
+                FolderBackup.Create(src, pkg, ctx);
+                var info = FolderBackup.Read(pkg);
+                Assert.NotNull(info);
+                Assert.Equal(Path.GetFullPath(src), info.Target);
+
+                // Klasör silinmiş: tamamen geri gelir.
+                Directory.Delete(src, true);
+                FolderBackup.Restore(pkg, info.Target, "replace", ctx);
+                Assert.Equal("eski", File.ReadAllText(Path.Combine(src, "a.txt")));
+                Assert.Equal("b", File.ReadAllText(Path.Combine(src, "alt", "b.txt")));
+
+                // Bilgisayardaki daha yeni dosyaya "newer" dokunmaz.
+                File.WriteAllText(Path.Combine(src, "a.txt"), "yeni");
+                File.SetLastWriteTime(Path.Combine(src, "a.txt"), DateTime.Now.AddMinutes(5));
+                File.Delete(Path.Combine(src, "alt", "b.txt"));
+                FolderBackup.Restore(pkg, info.Target, "newer", ctx);
+                Assert.Equal("yeni", File.ReadAllText(Path.Combine(src, "a.txt")));
+                Assert.True(File.Exists(Path.Combine(src, "alt", "b.txt")));
+
+                // "copy" yanına açar.
+                var copy = FolderBackup.Restore(pkg, info.Target, "copy", ctx);
+                Assert.NotEqual(Path.GetFullPath(src), copy);
+                Assert.Equal("eski", File.ReadAllText(Path.Combine(copy, "a.txt")));
+            }
+            finally { try { Directory.Delete(root, true); } catch { } }
+        }
+
+        [Fact]
+        public void FormatPackageIsNotFolderBackup()
+        {
+            var f = Path.GetTempFileName();
+            try { Assert.Null(FolderBackup.Read(f)); } finally { File.Delete(f); }
+        }
+    }
+}

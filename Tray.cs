@@ -91,6 +91,7 @@ namespace Kahya
             if (w.WindowState == WindowState.Minimized) w.WindowState = WindowState.Normal;
             w.Activate();
             w.CheckPendingRestore();
+            w.CheckPendingCommand();
         }
 
         /// <summary>Programı tamamen kapatır (bildirim alanından da).</summary>

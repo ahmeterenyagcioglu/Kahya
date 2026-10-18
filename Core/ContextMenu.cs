@@ -88,7 +88,7 @@ namespace Kahya.Core
                     using (var shell = Registry.ClassesRoot.OpenSubKey(place + @"\shell"))
                         foreach (var verb in shell?.GetSubKeyNames() ?? new string[0])
                         {
-                            if (BuiltInVerbs.Contains(verb) || verb.StartsWith(".") || verb.Equals("EditStickers", StringComparison.OrdinalIgnoreCase)) continue;
+                            if (BuiltInVerbs.Contains(verb) || verb == "Kahya" || verb.StartsWith(".") || verb.Equals("EditStickers", StringComparison.OrdinalIgnoreCase)) continue;
                             using (var k = shell.OpenSubKey(verb))
                             {
                                 if (k == null || k.GetValue("ProgrammaticAccessOnly") != null) continue;

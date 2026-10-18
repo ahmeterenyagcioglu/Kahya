@@ -18,6 +18,9 @@ namespace Kahya
         /// <summary>Yeniden başlatma tek tıkla bakım için istendiyse bakım penceresi kendiliğinden açılır (--maintenance).</summary>
         public static bool StartMaintenance { get; private set; }
 
+        /// <summary>Sağ tık menüsünden gelen ana pencere işi: "dups|klasör" ya da "dmp|dosya"; yoksa null.</summary>
+        public static string StartCommand { get; private set; }
+
         /// <summary>Açılınca format sonrası asistanı açılsın mı (--wizard [yedek] ya da eski .kahya için --restore yedek).</summary>
         public static bool StartWizard { get; private set; }
 
@@ -64,6 +67,21 @@ namespace Kahya
                 ex.SetObserved();
                 LogError(ex.Exception);
             };
+
+            // Sağ tık menüsünden gelen işlemler: küçük bir pencere açılır; ana pencere, yönetici izni ve tek kopya kuralı yok.
+            var shellAction = e.Args.Length >= 2 ? e.Args[0] : null;
+            if (shellAction == "--restore" && FolderBackup.Read(e.Args[1]) != null) shellAction = "--folder-restore";
+            if (shellAction == "--shell-size" || shellAction == "--shell-lock" || shellAction == "--shell-delete" ||
+                shellAction == "--shell-backup" || shellAction == "--folder-restore")
+            {
+                Theme.Init(Settings.Theme);
+                ShellActionWindow.Run(shellAction, e.Args[1]);
+                Shutdown();
+                return;
+            }
+            // Ana pencerede yapılanlar (kopyaları bul, döküm oku): açık bir Kahya varsa ona iletilir.
+            if ((shellAction == "--dups" || shellAction == "--dmp") && e.Args.Length >= 2)
+                StartCommand = shellAction.Substring(2) + "|" + e.Args[1];
 
             if (e.Args.Any(a => a.Equals("/auto", StringComparison.OrdinalIgnoreCase) ||
                                 a.Equals("--auto", StringComparison.OrdinalIgnoreCase)))
@@ -235,6 +253,8 @@ namespace Kahya
                         // Çift tıklanan .kahya dosyasını açık olan kopyaya ilet (ShowMain okur).
                         if (StartRestore != null)
                             try { Directory.CreateDirectory(Settings.Folder); File.WriteAllText(Kahya.MainWindow.PendingRestoreFile, StartRestore); } catch { }
+                        if (StartCommand != null)
+                            try { Directory.CreateDirectory(Settings.Folder); File.WriteAllText(Kahya.MainWindow.PendingCommandFile, StartCommand); } catch { }
                         EventWaitHandle.OpenExisting(@"Local\Kahya.Show").Set();
                         return false;
                     }

@@ -2289,12 +2289,24 @@
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
                             <RowDefinition Height="*"/>
                             <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
                         <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="2,0,0,12"
                                    Text="Programların sağ tık menüsüne eklediği satırlar. Kapattıkların silinmez, açınca geri gelir. Windows 11'de çoğu 'Daha fazla seçenek göster' altında durur."/>
-                        <Border Grid.Row="1" Style="{StaticResource ListCard}" Padding="6,6,2,6">
+                        <Border Grid.Row="1" Style="{StaticResource ToolCard}" Padding="18,12" Margin="0,0,0,12" x:Name="ShellEntriesCard">
+                            <DockPanel>
+                                <CheckBox x:Name="ShellEntriesBox" DockPanel.Dock="Right" Style="{StaticResource Switch}" VerticalAlignment="Center" Click="ShellEntries_Click"/>
+                                <TextBlock Text="&#xE945;" FontFamily="{StaticResource Icons}" FontSize="17" Foreground="{DynamicResource AccentText}" VerticalAlignment="Center" Margin="0,0,14,0"/>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="Sağ tık menüsünde Kahya" FontWeight="SemiBold"/>
+                                    <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,2,0,0"
+                                               Text="Klasör ve dosyalara 'Kahya' alt menüsü: boyutunu göster, kopyaları bul, yedekle, hangi program kullanıyor, kalıcı sil; .dmp dosyalarını oku."/>
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+                        <Border Grid.Row="2" Style="{StaticResource ListCard}" Padding="6,6,2,6">
                             <Grid>
                                 <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,6,0">
                                     <ItemsControl x:Name="ContextList">
@@ -2332,7 +2344,7 @@
                                            Text="Programların eklediği bir sağ tık satırı yok."/>
                             </Grid>
                         </Border>
-                        <DockPanel Grid.Row="2" Margin="0,12,0,0">
+                        <DockPanel Grid.Row="3" Margin="0,12,0,0">
                             <Button DockPanel.Dock="Right" Content="Yenile" Style="{StaticResource Btn}" Margin="0" Click="ContextRefresh_Click"/>
                             <Button DockPanel.Dock="Right" Content="Gezgin'i yeniden başlat" Style="{StaticResource Btn}" Click="ContextRestartExplorer_Click"
                                     ToolTip="Değişikliklerin hemen görünmesi için. Açık Gezgin pencereleri kapanır."/>

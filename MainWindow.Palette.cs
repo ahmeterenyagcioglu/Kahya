@@ -41,7 +41,6 @@ namespace Kahya
                 [UpdatesTab] = "winget",
                 [WinUpdatesTab] = T("ekran kartı nvidia amd intel windows update"),
                 [StartupTab] = T("açılış yavaş"),
-                [PowerTab] = T("oyun hazırlığı pil performans"),
                 [ToolsTab] = T("smart pil donanım sağlık"),
                 [RepairTab] = T("sfc dism geri yükleme noktası onar"),
                 [NetTab] = T("dns hosts qr internet kes güvenlik duvarı wifi"),
@@ -49,6 +48,9 @@ namespace Kahya
                 [RestorePageTab] = T("geri al .kahya"),
                 [PreFormatTab] = T("usb etkinleştirme lisans satış"),
                 [AboutTab] = T("dil tema sürüm geçmiş"),
+                [ContextTab] = T("sag tik menu kabuk eklentisi kahya alt menu"),
+                [PowerTab] = T("oyun hazırlığı pil performans zamanlayıcı kapat uyku indirme"),
+                [PermTab] = T("kamera mikrofon konum izin"),
             };
 
             var items = new List<PaletteItem>();

@@ -65,6 +65,7 @@ namespace Kahya
             InitFormat();
             InitSections();
             InitTimer();
+            InitShellEntries();
             UpdatePrivacyMode();
             RefreshHistory();
             Tabs.SelectedIndex = 0; // menü sekmeleri izler (SyncNav); ilk sayfayı açıkça seç
@@ -90,6 +91,8 @@ namespace Kahya
                 if (App.StartTab > 0 && App.StartTab < Tabs.Items.Count)
                     Tabs.SelectedIndex = App.StartTab;
                 await analyze;
+                if (App.StartCommand != null) RunShellCommand(App.StartCommand);
+                CheckPendingCommand();
                 if (Tabs.SelectedItem == AppsTab && !_programsLoaded && !_installMode)
                     await LoadProgramsAsync();
                 var overview = RefreshOverviewAsync(full: true);
