@@ -412,4 +412,37 @@ namespace Kahya.Tests
             Assert.Equal(10000, rects[0].Width * rects[0].Height, 3);
         }
     }
+
+    public class DiskGrowthTests
+    {
+        const long G = 1024L * 1024 * 1024;
+
+        static DirNode Tree(long temp, long docs)
+        {
+            var root = new DirNode { Name = @"C:\", Children = new System.Collections.Generic.List<DirNode>() };
+            var users = new DirNode { Name = "Users", Parent = root, Children = new System.Collections.Generic.List<DirNode>() };
+            var tmp = new DirNode { Name = "Temp", Parent = users, Size = temp };
+            var doc = new DirNode { Name = "Docs", Parent = users, Size = docs };
+            users.Children.Add(tmp); users.Children.Add(doc);
+            users.Size = temp + docs;
+            root.Children.Add(users);
+            root.Size = users.Size;
+            return root;
+        }
+
+        [Fact]
+        public void PointsAtTheFolderThatGrew()
+        {
+            var list = DiskGrowth.Compare(Tree(1 * G, 5 * G), Tree(4 * G, 5 * G));
+            Assert.Single(list);
+            Assert.Equal(@"C:\Users\Temp", list[0].Path);
+            Assert.Equal(3 * G, list[0].Delta);
+        }
+
+        [Fact]
+        public void NothingWhenSmallChange()
+        {
+            Assert.Empty(DiskGrowth.Compare(Tree(1 * G, 5 * G), Tree(1 * G + 1000, 5 * G)));
+        }
+    }
 }

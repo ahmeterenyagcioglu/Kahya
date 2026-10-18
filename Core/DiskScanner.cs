@@ -54,8 +54,19 @@ namespace Kahya.Core
 
         public static string Folder => Path.Combine(Settings.Folder, "disk-cache");
 
-        static string FileFor(string root) =>
-            Path.Combine(Folder, root.Substring(0, 1).ToUpperInvariant() + ".bin");
+        static string FileFor(string root, bool previous = false) =>
+            Path.Combine(Folder, root.Substring(0, 1).ToUpperInvariant() + (previous ? ".prev.bin" : ".bin"));
+
+        /// <summary>Kayıttaki taramanın zamanı; okunamazsa null.</summary>
+        static DateTime? SavedAt(string path)
+        {
+            try
+            {
+                using (var r = new BinaryReader(File.OpenRead(path), System.Text.Encoding.UTF8))
+                    return r.ReadString() == Magic ? DateTime.FromBinary(r.ReadInt64()) : (DateTime?)null;
+            }
+            catch { return null; }
+        }
 
         public static void Save(DiskScanResult r)
         {
@@ -63,6 +74,14 @@ namespace Kahya.Core
             {
                 var path = FileFor(r.Root.Name);
                 Directory.CreateDirectory(Path.GetDirectoryName(path));
+                // Yeni bir tarama ise eskisi "önceki" olarak saklanır: ne büyüdü karşılaştırması için.
+                var saved = File.Exists(path) ? SavedAt(path) : null;
+                if (saved != null && saved.Value != r.ScannedAt)
+                {
+                    var prev = FileFor(r.Root.Name, previous: true);
+                    if (File.Exists(prev)) File.Delete(prev);
+                    File.Move(path, prev);
+                }
                 using (var w = new BinaryWriter(File.Create(path), System.Text.Encoding.UTF8))
                 {
                     w.Write(Magic);
@@ -90,11 +109,11 @@ namespace Kahya.Core
             catch { }
         }
 
-        public static DiskScanResult Load(string root)
+        public static DiskScanResult Load(string root, bool previous = false)
         {
             try
             {
-                var path = FileFor(root);
+                var path = FileFor(root, previous);
                 if (!File.Exists(path)) return null;
                 using (var r = new BinaryReader(File.OpenRead(path), System.Text.Encoding.UTF8))
                 {

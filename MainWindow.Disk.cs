@@ -188,7 +188,7 @@ namespace Kahya
                 }));
                 var result = await Task.Run(() => DiskScanner.Scan(drive.Root, progress, token));
                 _diskResults[drive.Root] = result;
-                _ = Task.Run(() => DiskCache.Save(result));
+                await Task.Run(() => DiskCache.Save(result));
                 var msg = T("{0} tarandı: {1}, {2:N0} klasör ({3:0.0} sn)", drive.Root, Format.Bytes(result.Root.Size), result.Folders, sw.Elapsed.TotalSeconds);
                 if (result.Inaccessible > 0) msg += " · " + T("{0:N0} korumalı klasöre erişilemedi", result.Inaccessible);
                 Log(msg);
@@ -229,6 +229,7 @@ namespace Kahya
                 r.PropertyChanged += (s, a) => UpdateFilesDeleteButton();
 
             DiskScanInfo.Text = T("{0:dd.MM HH:mm} taraması", result.ScannedAt);
+            _ = ShowGrowthAsync(drive.Root, result);
             DiskScanInfo.ToolTip = T("Kayıtlı tarama gösteriliyor; güncel hali için yeniden tara");
             DiskRescanBtn.Visibility = Visibility.Visible;
             if (PickMode) _diskMode = DiskMode.Folders;

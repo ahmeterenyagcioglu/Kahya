@@ -2444,4 +2444,10 @@
   <t tr="2 saat sonra">In 2 hours</t>
   <t tr="Uyku">Sleep</t>
   <t tr="İndirme bitince: internetten gelen veri 3 dakika boyunca durunca işlem yapılır (tarayıcı, Steam… fark etmez). Kahya açık kalmalı.">When download finishes: acts once incoming internet traffic has stopped for 3 minutes (browser, Steam… any app). Kahya must stay open.</t>
+  <t tr="Son iki disk taraması arasında · {0}">Between the last two disk scans · {0}</t>
+  <t tr="yeni · {0}">new · {0}</t>
+  <t tr="  1. Sürücüler (özellikle Wi-Fi/Ethernet): yönetici komut isteminde  pnputil /add-driver &quot;suruculer\*.inf&quot; /subdirs /install">  1. Drivers (especially Wi-Fi/Ethernet): in an administrator command prompt run  pnputil /add-driver &quot;suruculer\*.inf&quot; /subdirs /install</t>
+  <t tr="  2. Wi-Fi ağları: şifreler wifi\wifi-sifreleri.txt içinde yazılı.">  2. Wi-Fi networks: the passwords are written in wifi\wifi-sifreleri.txt.</t>
+  <t tr="{0:dd.MM HH:mm} taramasından beri en çok büyüyenler">Grew the most since the {0:dd.MM HH:mm} scan</t>
+  <t tr="{0} klasörü {1} büyüdü">{0} folder grew by {1}</t>
 </language>

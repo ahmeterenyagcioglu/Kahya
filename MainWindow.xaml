@@ -1285,6 +1285,27 @@
                                             Click="DiskUp_Click" IsEnabled="False" Margin="0,0,6,0" ToolTip="Geri"/>
                                     <TextBlock x:Name="DiskPath" VerticalAlignment="Center" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
                                 </DockPanel>
+                                <Border x:Name="GrowthCard" Background="{DynamicResource WarnSoft}" BorderBrush="{DynamicResource WarnLine}" BorderThickness="1"
+                                        CornerRadius="10" Padding="14,10" Margin="0,8,0,0" Visibility="Collapsed">
+                                    <StackPanel>
+                                        <DockPanel>
+                                            <Button DockPanel.Dock="Right" Content="&#xE711;" Style="{StaticResource IconBtn}" FontSize="10" Width="26" Height="26"
+                                                    Click="GrowthClose_Click" ToolTip="Kapat"/>
+                                            <TextBlock x:Name="GrowthTitle" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                        </DockPanel>
+                                        <ItemsControl x:Name="GrowthList" Margin="0,6,0,0">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <DockPanel Margin="0,2" Background="Transparent" Cursor="Hand" MouseLeftButtonUp="Growth_Click" ToolTip="{Binding Path}">
+                                                        <TextBlock DockPanel.Dock="Right" Text="{Binding DeltaText}" Foreground="{DynamicResource Warn}" FontWeight="SemiBold" Margin="12,0,0,0"/>
+                                                        <TextBlock DockPanel.Dock="Right" Text="{Binding Details}" Style="{StaticResource Hint}" Margin="12,0,0,0" VerticalAlignment="Center"/>
+                                                        <TextBlock Text="{Binding Path}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                                    </DockPanel>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Border>
                                 <DockPanel x:Name="FileFilterPanel" Margin="0,8,0,0" Visibility="Collapsed">
                                     <Button x:Name="FilesDeleteBtn" DockPanel.Dock="Right" Content="Seçilenleri sil" Style="{StaticResource AccentBtn}" Padding="14,6"
                                             Margin="0" Click="FilesDelete_Click" IsEnabled="False" ToolTip="Seçilen dosyalar Geri Dönüşüm Kutusu'na taşınır"/>

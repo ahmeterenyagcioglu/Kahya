@@ -62,6 +62,7 @@ namespace Kahya
         DateTime? _lastAutoBackup;
         bool _backupChecked;
         int _unusedCount;
+        GrowthItem _topGrowth;
         long _unusedSize;
         bool _overviewRefreshing;
 
@@ -131,6 +132,9 @@ namespace Kahya
                     _unusedSize > 0 ? T("Toplam {0} yer kaplıyorlar; kullanmıyorsan kaldırabilirsin", Format.Bytes(_unusedSize))
                                     : T("Kullanmıyorsan kaldırabilirsin"),
                     T("Göz at"), ShowUnusedPrograms);
+            if (_topGrowth != null)
+                Add("growth:" + _topGrowth.Path, "\uE9F9", T("{0} klasörü {1} büyüdü", _topGrowth.Name, Format.Bytes(_topGrowth.Delta)),
+                    T("Son iki disk taraması arasında · {0}", _topGrowth.Path), T("Göz at"), () => Tabs.SelectedItem = DiskTab);
             if (_batteryHealth >= 0 && _batteryHealth < 80)
                 Add("battery", "", T("Pil kapasitesi {0}'e düştü", Format.Percent(_batteryHealth)),
                     _batteryHealth < 60 ? T("Pil eskimiş; şarjı eskisinden çok daha kısa sürer, değiştirmeyi düşünebilirsin")
@@ -153,6 +157,16 @@ namespace Kahya
                 try { size = DownloadsFinder.Find(DownloadsFinder.Folder, 90).Sum(d => d.Size); } catch { }
                 var apps = new System.Collections.Generic.List<InstalledApp>();
                 try { apps = InstalledApps.Load(); AppUsage.Apply(apps); apps = apps.Where(a => a.IsUnused).ToList(); } catch { }
+                try
+                {
+                    var root = System.IO.Path.GetPathRoot(Environment.GetFolderPath(Environment.SpecialFolder.Windows));
+                    var cur = DiskCache.Load(root);
+                    var prev = DiskCache.Load(root, previous: true);
+                    _topGrowth = cur != null && prev != null && prev.ScannedAt < cur.ScannedAt
+                        ? DiskGrowth.Compare(prev.Root, cur.Root, 1).FirstOrDefault(g => g.Delta >= 2L * 1024 * 1024 * 1024)
+                        : null;
+                }
+                catch { _topGrowth = null; }
                 return (size, AutoBackup.Latest(target), apps);
             });
             _unusedCount = unused.Count;
