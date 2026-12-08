@@ -44,7 +44,7 @@ namespace Kahya
         }
 
         /// <summary>Sistem diski dışındaki ilk sürücü (USB bellek ya da ikinci disk); yoksa Masaüstü.</summary>
-        static string DefaultBackupTarget()
+        internal static string DefaultBackupTarget()
         {
             var sys = Path.GetPathRoot(Environment.GetFolderPath(Environment.SpecialFolder.Windows));
             try

@@ -336,6 +336,8 @@ namespace Kahya
                 _ = RefreshOverviewAsync(full: false);
             if ((tab == FormatTab || tab == AutoBackupTab || tab == RestorePageTab || tab == PreFormatTab) && !_formatLoaded)
                 _ = LoadFormatAsync();
+            else if (tab == AutoBackupTab)
+                RefreshAutoBackupExtras(); // Kahya açıkken Gezgin'den eklenmiş olabilir
             UpdateHeader();
 
             if (_busy) return;

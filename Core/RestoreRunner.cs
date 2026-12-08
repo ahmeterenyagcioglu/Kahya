@@ -99,7 +99,7 @@ namespace Kahya.Core
                 });
             foreach (var key in o.FolderKeys)
             {
-                var dest = FormatBackup.KnownFolderPath(key);
+                var dest = FormatBackup.FolderDestination(key);
                 if (dest == null || !m.Folders.TryGetValue(key, out var rel) || !src.Has(rel)) continue;
                 Step(Unit.Folder(key), T(FolderTitle(key)), () => FormatBackup.RestoreFolder(src.Local(rel, ctx), dest, ctx));
             }
@@ -266,7 +266,7 @@ namespace Kahya.Core
                 case "Pictures": return "Resimler";
                 case "Videos": return "Videolar";
                 case "Music": return "Müzik";
-                default: return key;
+                default: return FormatBackup.IsExtraKey(key) ? Path.GetFileName(key.TrimEnd('\\')) : key;
             }
         }
 

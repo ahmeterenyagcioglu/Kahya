@@ -72,7 +72,7 @@ namespace Kahya
             var shellAction = e.Args.Length >= 2 ? e.Args[0] : null;
             if (shellAction == "--restore" && FolderBackup.Read(e.Args[1]) != null) shellAction = "--folder-restore";
             if (shellAction == "--shell-size" || shellAction == "--shell-lock" || shellAction == "--shell-delete" ||
-                shellAction == "--shell-backup" || shellAction == "--folder-restore")
+                shellAction == "--shell-backup" || shellAction == "--shell-autobackup" || shellAction == "--folder-restore")
             {
                 Theme.Init(Settings.Theme);
                 ShellActionWindow.Run(shellAction, e.Args[1]);

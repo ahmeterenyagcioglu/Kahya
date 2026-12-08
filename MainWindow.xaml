@@ -2797,6 +2797,9 @@
                                     </StackPanel>
                                     <TextBlock Text="Yedeklenecek klasörler" Style="{StaticResource Label}" Margin="0,12,0,4"/>
                                     <WrapPanel x:Name="AutoBackupFolderPanel"/>
+                                    <StackPanel x:Name="AutoBackupExtraPanel"/>
+                                    <Button Content="Klasör ekle…" Style="{StaticResource SmallBtn}" HorizontalAlignment="Left" Margin="0,4,0,0"
+                                            Click="AutoBackupAdd_Click" ToolTip="Başka bir klasörü de ekler. Gezgin'de sağ tık › Kahya › Otomatik yedeğe ekle ile de olur."/>
                                     <TextBlock Text="Bulut kopyası" Style="{StaticResource Label}" Margin="0,12,0,4"/>
                                     <Border Style="{StaticResource SegBar}" Background="{DynamicResource Row}" HorizontalAlignment="Left">
                                         <StackPanel x:Name="AutoBackupCloudPanel" Orientation="Horizontal"/>

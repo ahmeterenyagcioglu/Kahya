@@ -439,6 +439,31 @@ namespace Kahya.Core
         /// <summary>Anahtarın (Desktop, Documents…) bu bilgisayardaki yolu; bilinmiyorsa null.</summary>
         public static string KnownFolderPath(string key) => KnownFolders.FirstOrDefault(k => k.key.Equals(key, StringComparison.OrdinalIgnoreCase)).path?.Invoke();
 
+        /// <summary>
+        /// Yedekteki klasörün bu bilgisayarda geri yükleneceği yer. Anahtar ya bilinen bir klasördür (Desktop…) ya da
+        /// otomatik yedeğe sağ tıkla eklenmiş bir klasörün simgeli yolu ("{DESKTOP}\gizli", "D:\Projeler"). Sürücüsü
+        /// olmayan ya da Windows / program klasörlerine düşen yollar için null (yedek paketi başka yere yazdıramaz).
+        /// </summary>
+        public static string FolderDestination(string key)
+        {
+            var known = KnownFolderPath(key);
+            if (known != null) return known;
+            if (!IsExtraKey(key)) return null;
+            try
+            {
+                var path = Path.GetFullPath(FolderBackup.Expand(key)).TrimEnd('\\');
+                var root = Path.GetPathRoot(path);
+                if (string.IsNullOrEmpty(root) || root.StartsWith(@"\\") || !Directory.Exists(root)) return null;
+                if (path.Equals(root.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase) || SafePaths.IsBlocked(path)) return null;
+                return path;
+            }
+            catch { return null; }
+        }
+
+        /// <summary>Anahtar sağ tıkla eklenmiş bir klasörün yolu mu ("{TOKEN}\…" ya da "X:\…").</summary>
+        public static bool IsExtraKey(string key) =>
+            !string.IsNullOrEmpty(key) && (key.StartsWith("{") || Regex.IsMatch(key, @"^[A-Za-z]:\\"));
+
         public static List<PersonalFolder> PersonalFolders()
         {
             var sys = Path.GetPathRoot(Environment.GetFolderPath(Environment.SpecialFolder.Windows));

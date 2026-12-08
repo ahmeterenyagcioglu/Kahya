@@ -37,7 +37,59 @@ namespace Kahya
                 try { if (!Scheduler.Exists(Scheduler.BackupTaskName)) Settings.AutoBackupMode = "off"; } catch { }
             }
             InitAutoBackupCloud();
+            RefreshAutoBackupExtras();
             RefreshAutoBackup();
+        }
+
+        /// <summary>Sağ tıkla (ya da "Klasör ekle…" ile) eklenen klasörler: ad, yol, bulut durumu, çıkar düğmesi.</summary>
+        void RefreshAutoBackupExtras()
+        {
+            AutoBackupExtraPanel.Children.Clear();
+            foreach (var x in AutoBackup.Extras())
+            {
+                var row = new DockPanel { Margin = new Thickness(0, 2, 0, 2) };
+                var remove = new Button { Content = "", FontSize = 11, Style = (Style)FindResource("IconBtn"), ToolTip = T("Otomatik yedekten çıkar"),
+                                          VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 0, 0) };
+                var source = x.Source;
+                remove.Click += (s, e) =>
+                {
+                    AutoBackup.RemoveExtra(source);
+                    Log(T("Otomatik yedekten çıkarıldı: {0}", x.Path));
+                    RefreshAutoBackupExtras();
+                };
+                DockPanel.SetDock(remove, Dock.Right);
+                row.Children.Add(remove);
+                if (Settings.AutoBackupCloud != null)
+                {
+                    var cloud = new CheckBox
+                    {
+                        Content = T("bulut kopyasına girsin"), IsChecked = !x.NoCloud, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0),
+                    };
+                    cloud.SetResourceReference(ForegroundProperty, "Muted");
+                    cloud.Click += (s, e) => AutoBackup.SetNoCloud(source, cloud.IsChecked != true);
+                    DockPanel.SetDock(cloud, Dock.Right);
+                    row.Children.Add(cloud);
+                }
+                bool exists = Directory.Exists(x.Path);
+                var text = new TextBlock { TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, ToolTip = x.Path };
+                text.Inlines.Add(new System.Windows.Documents.Run(x.Name) { FontWeight = FontWeights.SemiBold });
+                var detail = new System.Windows.Documents.Run("  " + x.Path + (exists ? "" : " · " + T("bulunamadı")));
+                detail.SetResourceReference(System.Windows.Documents.TextElement.ForegroundProperty, exists ? "Muted" : "Warn");
+                text.Inlines.Add(detail);
+                text.SetResourceReference(ForegroundProperty, "Text");
+                row.Children.Add(text);
+                AutoBackupExtraPanel.Children.Add(row);
+            }
+        }
+
+        void AutoBackupAdd_Click(object sender, RoutedEventArgs e)
+        {
+            using (var dialog = new System.Windows.Forms.FolderBrowserDialog { Description = T("Otomatik yedeğe eklenecek klasörü seç") })
+            {
+                if (dialog.ShowDialog() != System.Windows.Forms.DialogResult.OK) return;
+                ShellActionWindow.Run("--shell-autobackup", dialog.SelectedPath); // boyut, yer ve bulut sorusu orada
+            }
+            RefreshAutoBackupExtras();
         }
 
         System.Collections.Generic.List<CloudFolders.Cloud> _clouds = new System.Collections.Generic.List<CloudFolders.Cloud>();
@@ -73,6 +125,7 @@ namespace Kahya
             Settings.AutoBackupCloud = path;
             SaveSettings();
             Log(path == null ? T("Bulut kopyası kapatıldı. Buluttaki kopya silinmedi.") : T("Bulut kopyası açıldı: {0}", CloudFolders.BackupFolder(path)));
+            RefreshAutoBackupExtras(); // "bulut kopyasına girsin" kutuları
             RefreshAutoBackup();
         }
 

@@ -46,6 +46,7 @@ namespace Kahya
                 [NetTab] = T("dns hosts qr internet kes güvenlik duvarı wifi"),
                 [FormatTab] = T("yedekle format"),
                 [RestorePageTab] = T("geri al .kahya"),
+                [AutoBackupTab] = T("otomatik yedek klasör ekle sağ tık"),
                 [PreFormatTab] = T("usb etkinleştirme lisans satış"),
                 [AboutTab] = T("dil tema sürüm geçmiş"),
                 [ContextTab] = T("sag tik menu kabuk eklentisi kahya alt menu"),

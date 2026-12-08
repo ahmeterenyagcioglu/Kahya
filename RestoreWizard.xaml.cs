@@ -582,11 +582,15 @@ namespace Kahya
                     Item(c, name, names.TryGetValue(name, out var n) ? n : System.IO.Path.GetFileNameWithoutExtension(name), size);
             }
 
-            var folders = m.Folders.Where(f => _src.Has(f.Value) && FormatBackup.KnownFolderPath(f.Key) != null).ToList();
+            var folders = m.Folders.Where(f => _src.Has(f.Value) && FormatBackup.FolderDestination(f.Key) != null).ToList();
             if (folders.Count > 0)
             {
                 var c = Cat("folder", "", T("Kişisel klasörler"));
-                foreach (var f in folders) Item(c, f.Key, T(RestoreRunner.FolderTitle(f.Key)), _src.Size(f.Value));
+                // Sağ tıkla eklenen klasörlerde nereye gideceği de yazılır (aynı adlı iki klasör karışmasın).
+                foreach (var f in folders)
+                    Item(c, f.Key, FormatBackup.IsExtraKey(f.Key)
+                        ? RestoreRunner.FolderTitle(f.Key) + " → " + FormatBackup.FolderDestination(f.Key)
+                        : T(RestoreRunner.FolderTitle(f.Key)), _src.Size(f.Value));
             }
 
             if (_src.Has(m.WindowsSettings))

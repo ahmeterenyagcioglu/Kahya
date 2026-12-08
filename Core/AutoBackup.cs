@@ -31,7 +31,8 @@ namespace Kahya.Core
                 throw new DirectoryNotFoundException(T("Yedek konumu bulunamadı: {0}. USB bellek ya da disk takılı mı?", target ?? "—"));
 
             var folders = FormatBackup.PersonalFolders().Where(f => FolderKeys.Contains(f.Key)).ToList();
-            long need = (long)(folders.Sum(f => FormatBackup.FolderSize(f.Path)) * 1.9);
+            var extras = ExtrasToBackup(folders);
+            long need = (long)((folders.Sum(f => FormatBackup.FolderSize(f.Path)) + extras.Sum(x => FormatBackup.FolderSize(x.Path))) * 1.9);
             long free = new DriveInfo(Path.GetPathRoot(target)).AvailableFreeSpace;
             if (need > free)
                 throw new IOException(T("Hedefte yeterli yer yok: {0} gerekiyor, {1} boş.", Format.Bytes(need), Format.Bytes(free)));
@@ -45,6 +46,8 @@ namespace Kahya.Core
             var folder = Path.Combine(output, ".gecici");
             var manifest = new BackupManifest();
             var done = new List<string>();
+            string cloudZip = null;
+            bool cloudFailed = false;
             ctx.Log(T("Otomatik yedek: {0}", zip));
             try
             {
@@ -80,6 +83,23 @@ namespace Kahya.Core
                     if (ok) done.Add(f.Name);
                     ctx.Log(ok ? "   ✔ " + f.Name : "   ✖ " + T("{0} tam kopyalanamadı (bazı dosyalar kullanımda olabilir).", f.Name));
                 }
+                // Sağ tıkla eklenen klasörler: klasorler\ekler\<ad>. Manifestte anahtar simgeli yoldur; geri yüklerken yeri oradan bulunur.
+                var extraRel = Path.Combine(T("klasorler"), T("ekler"));
+                var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                var noCloud = new List<(string key, string dir, string name)>();
+                foreach (var x in extras)
+                {
+                    if (!Directory.Exists(x.Path)) { ctx.Log("   ! " + T("{0} bulunamadı, atlandı.", x.Path)); continue; }
+                    var baseName = FormatBackup.Safe(x.Name);
+                    var unique = baseName;
+                    for (int i = 2; !names.Add(unique); i++) unique = baseName + " " + i;
+                    var pf = new PersonalFolder { Key = x.Source, Name = unique, Path = x.Path };
+                    bool ok = FormatBackup.CopyFolder(pf, Path.Combine(folder, extraRel), output, ctx);
+                    manifest.Folders[x.Source] = Path.Combine(extraRel, FormatBackup.BackupName(pf));
+                    if (ok) done.Add(x.Name);
+                    if (x.NoCloud) noCloud.Add((x.Source, Path.Combine(folder, extraRel, FormatBackup.BackupName(pf)), x.Name));
+                    ctx.Log(ok ? "   ✔ " + x.Name : "   ✖ " + T("{0} tam kopyalanamadı (bazı dosyalar kullanımda olabilir).", x.Name));
+                }
 
                 try { File.Copy(System.Diagnostics.Process.GetCurrentProcess().MainModule.FileName, Path.Combine(output, "Kahya.exe"), true); }
                 catch { } // yedek Kahya.exe olmadan da açılır
@@ -90,6 +110,13 @@ namespace Kahya.Core
                 var problems = BackupArchive.Verify(zip, folder, ctx).Where(p => !skipped.Any(s => p.StartsWith(s + ":"))).ToList();
                 if (skipped.Count > 0) ctx.Log("! " + T("{0} dosya yedeğe girmedi.", skipped.Count));
                 if (problems.Count > 0) throw new IOException(T("Doğrulamada {0} sorun bulundu.", problems.Count) + " " + problems[0]);
+
+                // Buluta girmesin denen klasörler varsa bulut için onlarsız ayrı bir paket yapılır (asıl yedekte durur).
+                if (Settings.AutoBackupCloud != null && noCloud.Count > 0)
+                {
+                    try { cloudZip = CloudPackage(folder, output, zip, manifest, done, noCloud, ctx); }
+                    catch (Exception ex) { cloudFailed = true; ctx.Log("   ! " + T("Bulut kopyası alınamadı: {0}", ex.Message)); }
+                }
             }
             catch
             {
@@ -99,21 +126,151 @@ namespace Kahya.Core
             finally
             {
                 if (Directory.Exists(folder)) FormatBackup.ForceDelete(folder);
+                if (Directory.Exists(folder + "-disi")) FormatBackup.ForceDelete(folder + "-disi");
             }
 
             Prune(target, ctx);
 
-            if (Settings.AutoBackupCloud != null)
+            if (Settings.AutoBackupCloud != null && !cloudFailed)
             {
                 try
                 {
                     ctx.Log(T("Bulut klasörüne kopyalanıyor: {0}", Settings.AutoBackupCloud));
-                    CloudFolders.CopyBackup(zip, Settings.AutoBackupCloud, ctx);
+                    CloudFolders.CopyBackup(cloudZip ?? zip, Settings.AutoBackupCloud, ctx);
                     ctx.Log("   ✔ " + T("Bulut kopyası hazır; eşitlemeyi bulut programı yapar."));
                 }
                 catch (Exception ex) { ctx.Log("   ! " + T("Bulut kopyası alınamadı: {0}", ex.Message)); } // asıl yedek yine de tamam
+                finally
+                {
+                    if (cloudZip != null) FormatBackup.ForceDelete(Path.GetDirectoryName(cloudZip));
+                }
             }
             return zip;
+        }
+
+        /// <summary>
+        /// Bulut kopyası için, buluta girmesin denen klasörler olmadan ikinci bir paket. O klasörler geçici klasörden
+        /// dışarı taşınır (aynı disk, anında) ve manifest onlarsız yeniden yazılır. Paketin yolunu döndürür (output\.bulut\ad.kahya).
+        /// </summary>
+        static string CloudPackage(string folder, string output, string zip, BackupManifest manifest, List<string> done,
+                                   List<(string key, string dir, string name)> noCloud, CleanContext ctx)
+        {
+            var outside = folder + "-disi";
+            Directory.CreateDirectory(outside);
+            int n = 0;
+            foreach (var (key, dir, _) in noCloud)
+            {
+                if (Directory.Exists(dir)) Directory.Move(dir, Path.Combine(outside, (n++).ToString()));
+                manifest.Folders.Remove(key);
+            }
+            var left = done.Where(d => !noCloud.Any(x => x.name == d)).ToList();
+            File.WriteAllText(Path.Combine(folder, BackupArchive.ManifestEntry), manifest.ToText(ReadMe(left)), new UTF8Encoding(true));
+            var cloudDir = Path.Combine(output, ".bulut");
+            Directory.CreateDirectory(cloudDir);
+            try { new DirectoryInfo(cloudDir).Attributes |= FileAttributes.Hidden; } catch { }
+            var cloudZip = Path.Combine(cloudDir, Path.GetFileName(zip));
+            ctx.Log(T("Bulut paketi hazırlanıyor ({0} klasör dışarıda).", noCloud.Count));
+            BackupArchive.Create(folder, cloudZip, ctx);
+            BackupArchive.WriteComment(cloudZip, BackupArchive.Summary(manifest));
+            return cloudZip;
+        }
+
+        // ───────────── sağ tıkla eklenen klasörler ─────────────
+
+        /// <summary>Otomatik yedeğe sağ tıkla eklenen bir klasör.</summary>
+        public sealed class Extra
+        {
+            /// <summary>Simgeli yol, ör. "{DESKTOP}\gizlibelgeler" ya da "D:\Projeler".</summary>
+            public string Source;
+            /// <summary>Bulut kopyasına girmesin.</summary>
+            public bool NoCloud;
+            public string Path => FolderBackup.Expand(Source);
+            public string Name => System.IO.Path.GetFileName(Path.TrimEnd('\\'));
+        }
+
+        /// <summary>
+        /// settings.ini'de değil, ayrı dosyada durur: sağ tık penceresi eklerken ana pencere açıksa, onun ayar kaydı
+        /// eklenen klasörü silmesin. Satır: simgeli yol, buluta girmeyecekse "|nocloud".
+        /// </summary>
+        public static string ExtrasFile => Path.Combine(Settings.Folder, "auto-backup-folders.txt");
+
+        public static List<Extra> Extras()
+        {
+            var list = new List<Extra>();
+            try
+            {
+                if (File.Exists(ExtrasFile)) list = ParseExtras(File.ReadAllLines(ExtrasFile));
+            }
+            catch { }
+            return list;
+        }
+
+        internal static List<Extra> ParseExtras(IEnumerable<string> lines)
+        {
+            var list = new List<Extra>();
+            foreach (var line in lines)
+            {
+                var parts = line.Split('|');
+                var source = parts[0].Trim();
+                if (source.Length == 0 || list.Any(x => x.Source.Equals(source, StringComparison.OrdinalIgnoreCase))) continue;
+                list.Add(new Extra { Source = source, NoCloud = parts.Length > 1 && parts[1].Trim() == "nocloud" });
+            }
+            return list;
+        }
+
+        static void SaveExtras(List<Extra> list)
+        {
+            Directory.CreateDirectory(Settings.Folder);
+            File.WriteAllLines(ExtrasFile, list.Select(x => x.Source + (x.NoCloud ? "|nocloud" : "")), new UTF8Encoding(false));
+        }
+
+        /// <summary>Klasörü ekler; içindeki, daha önce eklenmiş klasörler çıkarılır (iki kez kopyalanmasın).</summary>
+        public static void AddExtra(string path, bool noCloud)
+        {
+            var full = Path.GetFullPath(path).TrimEnd('\\');
+            var list = Extras().Where(x => !IsInside(x.Path, full)).ToList();
+            list.Add(new Extra { Source = FolderBackup.Tokenize(full), NoCloud = noCloud });
+            SaveExtras(list);
+        }
+
+        public static void RemoveExtra(string source) =>
+            SaveExtras(Extras().Where(x => !x.Source.Equals(source, StringComparison.OrdinalIgnoreCase)).ToList());
+
+        public static void SetNoCloud(string source, bool noCloud)
+        {
+            var list = Extras();
+            foreach (var x in list.Where(x => x.Source.Equals(source, StringComparison.OrdinalIgnoreCase))) x.NoCloud = noCloud;
+            SaveExtras(list);
+        }
+
+        /// <summary>Yol <paramref name="parent"/> ile aynı ya da onun içinde mi.</summary>
+        internal static bool IsInside(string path, string parent)
+        {
+            if (string.IsNullOrEmpty(path) || string.IsNullOrEmpty(parent)) return false;
+            path = path.TrimEnd('\\');
+            parent = parent.TrimEnd('\\');
+            return path.Equals(parent, StringComparison.OrdinalIgnoreCase) || path.StartsWith(parent + "\\", StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>Klasör zaten otomatik yedekte mi (seçili bir kişisel klasörün ya da eklenmiş bir klasörün içinde): onun adı ya da yolu; değilse null.</summary>
+        public static string CoveredBy(string path)
+        {
+            var full = Path.GetFullPath(path).TrimEnd('\\');
+            var personal = FormatBackup.PersonalFolders().FirstOrDefault(f => FolderKeys.Contains(f.Key) && IsInside(full, f.Path));
+            if (personal != null) return personal.Name;
+            return Extras().FirstOrDefault(x => IsInside(full, x.Path))?.Path;
+        }
+
+        /// <summary>Yedeklenecek eklenmiş klasörler: seçili bir kişisel klasörün içinde kalanlar iki kez kopyalanmaz.</summary>
+        static List<Extra> ExtrasToBackup(List<PersonalFolder> folders) =>
+            Extras().Where(x => !folders.Any(f => IsInside(x.Path, f.Path))).ToList();
+
+        /// <summary>Bir otomatik yedeğe giren klasörlerin toplam boyutu (sıkıştırmadan önce).</summary>
+        public static long EstimateSize()
+        {
+            var folders = FormatBackup.PersonalFolders().Where(f => FolderKeys.Contains(f.Key)).ToList();
+            return folders.Sum(f => FormatBackup.FolderSize(f.Path)) +
+                   ExtrasToBackup(folders).Where(x => Directory.Exists(x.Path)).Sum(x => FormatBackup.FolderSize(x.Path));
         }
 
         static void Step(CleanContext ctx, List<string> done, Func<string> work)

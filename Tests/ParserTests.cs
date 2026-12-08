@@ -557,4 +557,39 @@ namespace Kahya.Tests
             try { Assert.Null(FolderBackup.Read(f)); } finally { File.Delete(f); }
         }
     }
+
+    public class AutoBackupExtraTests
+    {
+        [Fact] // 1.9.6: sağ tıkla eklenen klasörler ayrı dosyada; tekrar eden ve boş satırlar atlanır, "|nocloud" okunur.
+        public void Parses_extra_folders()
+        {
+            var list = AutoBackup.ParseExtras(new[] { "{DESKTOP}\\gizli", "", "D:\\Projeler|nocloud", "{desktop}\\gizli" });
+            Assert.Equal(2, list.Count);
+            Assert.False(list[0].NoCloud);
+            Assert.True(list[1].NoCloud);
+            Assert.Equal("Projeler", list[1].Name);
+        }
+
+        [Fact] // "D:\\Proje" "D:\\Projeler"in içinde sayılmamalı (yalnız önek benzerliği).
+        public void Inside_checks_whole_folder_names()
+        {
+            Assert.True(AutoBackup.IsInside("D:\\Projeler\\a", "D:\\Projeler"));
+            Assert.True(AutoBackup.IsInside("D:\\Projeler\\", "D:\\Projeler"));
+            Assert.False(AutoBackup.IsInside("D:\\ProjelerX", "D:\\Projeler"));
+            Assert.False(AutoBackup.IsInside("D:\\Proje", "D:\\Projeler"));
+        }
+
+        [Fact] // Yedek paketindeki anahtar bir yoldur: Windows klasörüne ya da sürücü köküne geri yükletmemeli.
+        public void Restore_destination_refuses_system_paths()
+        {
+            var desktop = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+            Assert.Equal(desktop, FormatBackup.FolderDestination("Desktop"));
+            Assert.Equal(Path.Combine(desktop, "gizli"), FormatBackup.FolderDestination("{DESKTOP}\\gizli"));
+            var windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+            Assert.Null(FormatBackup.FolderDestination(Path.Combine(windows, "System32")));
+            Assert.Null(FormatBackup.FolderDestination(Path.GetPathRoot(windows)));
+            Assert.Null(FormatBackup.FolderDestination("..\\..\\x"));
+            Assert.Null(FormatBackup.FolderDestination("\\\\server\\share"));
+        }
+    }
 }

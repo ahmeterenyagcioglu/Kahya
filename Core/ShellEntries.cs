@@ -21,13 +21,14 @@ namespace Kahya.Core
                 ("1size", T("Boyutunu göster"), "--shell-size"),
                 ("2dups", T("Kopyaları bul"), "--dups"),
                 ("3backup", T("Bu klasörü yedekle"), "--shell-backup"),
-                ("4lock", T("Hangi program kullanıyor?"), "--shell-lock"),
-                ("5delete", T("Kalıcı sil"), "--shell-delete"),
+                ("4auto", T("Otomatik yedeğe ekle"), "--shell-autobackup"),
+                ("5lock", T("Hangi program kullanıyor?"), "--shell-lock"),
+                ("6delete", T("Kalıcı sil"), "--shell-delete"),
             }),
             ("*", new[]
             {
-                ("4lock", T("Hangi program kullanıyor?"), "--shell-lock"),
-                ("5delete", T("Kalıcı sil"), "--shell-delete"),
+                ("5lock", T("Hangi program kullanıyor?"), "--shell-lock"),
+                ("6delete", T("Kalıcı sil"), "--shell-delete"),
             }),
             (@"SystemFileAssociations\.dmp", new[]
             {
@@ -72,17 +73,16 @@ namespace Kahya.Core
                 try { Registry.CurrentUser.DeleteSubKeyTree(Classes + type + @"\shell\" + Root, false); } catch { }
         }
 
-        /// <summary>Kahya taşındıysa komutlardaki yolu günceller (açılışta çağrılır).</summary>
+        /// <summary>
+        /// Açılışta çağrılır: Kahya taşındıysa komutlardaki yolu, yeni sürümde satırlar değiştiyse menüyü yeniler
+        /// (eski satırlar kalmasın diye önce silinir; yalnızca HKCU, birkaç anahtar).
+        /// </summary>
         public static void Refresh()
         {
             if (!Installed) return;
             try
             {
-                using (var k = Registry.CurrentUser.OpenSubKey(Classes + @"Directory\shell\" + Root + @"\shell\1size\command"))
-                {
-                    var cmd = k?.GetValue("") as string ?? "";
-                    if (cmd.Contains(Process.GetCurrentProcess().MainModule.FileName)) return;
-                }
+                Uninstall();
                 Install();
             }
             catch { }

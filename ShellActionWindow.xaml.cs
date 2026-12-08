@@ -47,6 +47,7 @@ namespace Kahya
                         case "--shell-lock": await w.LockAsync(); break;
                         case "--shell-delete": w.Delete(); break;
                         case "--shell-backup": w.Backup(); break;
+                        case "--shell-autobackup": await w.AutoBackupAddAsync(); break;
                         case "--folder-restore": w.FolderRestore(); break;
                     }
                 }
@@ -210,6 +211,87 @@ namespace Kahya
             var skipped = await Task.Run(() => FolderBackup.Create(_path, package, Context()));
             Show(T("Yedek hazır"), package + (skipped.Count > 0 ? "\n\n" + T("{0} dosya kullanımda olduğu için yedeğe girmedi.", skipped.Count) : ""), "");
             Primary(T("Klasörde göster"), () => { Process.Start("explorer.exe", $"/select,\"{package}\""); Close(); return Task.CompletedTask; });
+        }
+
+        // ───────────── otomatik yedeğe ekleme ─────────────
+
+        const long BigFolder = 5L * 1024 * 1024 * 1024;
+        const long BigForCloud = 1L * 1024 * 1024 * 1024;
+
+        async Task AutoBackupAddAsync()
+        {
+            var full = Path.GetFullPath(_path).TrimEnd('\\');
+            if (!Directory.Exists(full)) { Show(T("Klasör bulunamadı"), "", ""); return; }
+            if (full.StartsWith(@"\\") || Path.GetPathRoot(full).TrimEnd('\\').Equals(full, StringComparison.OrdinalIgnoreCase) || SafePaths.IsBlocked(full))
+            {
+                Show(T("Bu klasör eklenemez"), T("Sürücülerin kökü, ağ klasörleri, Windows ve program klasörleri otomatik yedeğe eklenmez."), "");
+                return;
+            }
+            var own = AutoBackup.Extras().FirstOrDefault(x => x.Path.Equals(full, StringComparison.OrdinalIgnoreCase));
+            var covered = AutoBackup.CoveredBy(full);
+            if (own != null || covered != null)
+            {
+                Show(T("Zaten otomatik yedekte"), own != null ? T("Bu klasör her otomatik yedekte alınıyor.") : T("{0} içinde olduğu için zaten yedekleniyor.", covered), "");
+                if (own != null)
+                    Primary(T("Otomatik yedekten çıkar"), () =>
+                    {
+                        AutoBackup.RemoveExtra(own.Source);
+                        Show(T("Çıkarıldı"), T("Önceki yedeklerdeki kopyası silinmedi."), "");
+                        return Task.CompletedTask;
+                    });
+                return;
+            }
+
+            Show(T("Boyut hesaplanıyor…"), "", "", busy: true);
+            var target = Settings.BackupTarget ?? MainWindow.DefaultBackupTarget();
+            var (size, total, free) = await Task.Run(() =>
+            {
+                long s = FormatBackup.FolderSize(full);
+                // Bu klasörün içinde kalan, daha önce eklenmiş klasörler eklenince çıkarılır: iki kez sayılmasın.
+                long inside = AutoBackup.Extras().Where(x => AutoBackup.IsInside(x.Path, full) && Directory.Exists(x.Path)).Sum(x => FormatBackup.FolderSize(x.Path));
+                long t = AutoBackup.EstimateSize() - inside + s;
+                long f = -1;
+                try { f = new DriveInfo(Path.GetPathRoot(target)).AvailableFreeSpace; } catch { }
+                return (s, t, f);
+            });
+
+            var lines = new List<string>
+            {
+                T("Bu klasör: {0}", Format.Bytes(size)),
+                T("Her otomatik yedek en fazla {0} olur; son {1} yedek en fazla {2} yer tutar.", Format.Bytes(total), AutoBackup.Keep, Format.Bytes(total * AutoBackup.Keep)),
+                free >= 0 ? T("Yedek yeri: {0} · {1} boş", target, Format.Bytes(free)) : T("Yedek yeri: {0} (şu an takılı değil)", target),
+            };
+            if (size > BigFolder) lines.Add("⚠ " + T("Büyük bir klasör: her yedekte baştan kopyalanır, yedek uzun sürer."));
+            if (free >= 0 && total * AutoBackup.Keep > free) lines.Add("⚠ " + T("Yedek yerinde {0} yedeğe yetecek yer yok.", AutoBackup.Keep));
+            if (Settings.AutoBackupMode == "off") lines.Add(T("Otomatik yedek şu an kapalı. Açmak için: Kahya › Yedekleme › Otomatik yedek."));
+            Show(T("Otomatik yedeğe eklensin mi?"), string.Join("\n", lines), "");
+
+            // Bulut kopyası açıksa ve klasör büyükse sorulur: ücretsiz bulut kotaları küçük.
+            bool noCloud = false;
+            if (Settings.AutoBackupCloud != null && size > BigForCloud)
+            {
+                noCloud = true;
+                Choices.Children.Clear();
+                foreach (var (value, text) in new[] { (true, T("Bulut kopyasına girmesin (yalnız yedek yerinde dursun)")),
+                                                      (false, T("Bulut kopyasına da girsin")) })
+                {
+                    var rb = new RadioButton { Content = text, IsChecked = value == noCloud, Margin = new Thickness(0, 4, 0, 4), GroupName = "cloud" };
+                    rb.SetResourceReference(ForegroundProperty, "Text");
+                    var captured = value;
+                    rb.Checked += (s, e) => noCloud = captured;
+                    Choices.Children.Add(rb);
+                }
+                Choices.Visibility = Visibility.Visible;
+            }
+
+            Primary(T("Ekle"), () =>
+            {
+                AutoBackup.AddExtra(full, noCloud);
+                Show(T("Eklendi"), Settings.AutoBackupMode == "off"
+                    ? T("Otomatik yedek açılınca alınacak. Açmak için: Kahya › Yedekleme › Otomatik yedek.")
+                    : T("Bir sonraki otomatik yedekte alınacak."), "");
+                return Task.CompletedTask;
+            });
         }
 
         // ───────────── klasör yedeğini yerine koyma ─────────────
