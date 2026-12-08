@@ -212,4 +212,9 @@ dotnet build -c Release
 
 ---
 
+## Lisans
+
+Kahya ücretsiz ve açık kaynaktır: [GNU GPL v3](LICENSE). Kodu kullanabilir, değiştirebilir ve paylaşabilirsin;
+değiştirip dağıttığın sürümlerin kaynak kodunu da aynı lisansla açman gerekir.
+
 © 2026 Ahmet Eren Yağcıoğlu
