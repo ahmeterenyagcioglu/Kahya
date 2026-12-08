@@ -40,6 +40,11 @@ namespace Kahya.Core
         {
             new ReleaseNote
             {
+                Version = "1.9.6", Date = T("8 Aralık 2026"),
+                Notes = T("• Windows ayarları › Sağ tık menüsü: programların sağ tık menüsüne eklediği satırları kapat/aç; kaldırılmış programlardan kalanlar işaretli, Geçmiş'ten geri alınır\n• Kahya'nın kendi sağ tık menüsü (Ayarlar'dan açılır): boyutunu göster, kopyaları bul, klasörü yedekle (çift tıklayınca eski yerine döner), otomatik yedeğe ekle, hangi program kullanıyor, kalıcı sil, .dmp oku\n• Güç › Zamanlayıcı: indirme bitince ya da 30 dk/1/2 saat sonra kapat, uyut ya da yeniden başlat\n• Disk analizi: önceki taramadan beri en çok büyüyen klasörler; Genel bakış'ta öneri kartı\n• Otomatik yedeğe istediğin klasörü ekle; büyük klasörler bulut kopyasının dışında tutulabilir\n• Düzeltme: bilgisayarda dosyası eksik bir font varsa Kahya hata veriyordu"),
+            },
+            new ReleaseNote
+            {
                 Version = "1.9.5", Date = T("18 Ekim 2026"),
                 Notes = T("• Ctrl+K ile arama (sol üstte arama kutusu); ilk açılışta kısa tanıtım\n• Ayarlar › Geçmiş: başlangıç, gizlilik, DNS, güç, internet engeli ve izin değişikliklerini tek tıkla geri al\n• Sistem › Çökmeler: mavi ekranlar, beklenmedik kapanmalar ve çöken programlar sade dille; .dmp dosyasını sürükle ya da seç, açıklasın\n• Sistem › Performans: şu an ne yavaşlatıyor; Ağ: internet hız testi ve ağdaki cihazlar\n• Windows ayarları › İzinler: kamera, mikrofon ve konumu hangi uygulama ne zaman kullandı, izinleri kapat\n• Uygulamalar: oyunlar ayrı (Steam, Epic, GOG… ve mağazasız oyunlar), kullanılmayan programlar, Microsoft Store uygulamaları tanınıyor, başlangıç etkisi ve açılış süresi grafiği\n• Genel bakışta öneri kartları; disk analizinde harita görünümü; tarayıcı eklentileri tarayıcıya göre\n• Otomatik yedeğin isteğe bağlı bulut kopyası (OneDrive, Google Drive, Dropbox); daha fazla oyun kaydı yedeği (ETS2, BeamNG, Elden Ring…)\n• Düzeltmeler: tarayıcı şifre düğmeleri sayfayı açıyor; kurulum türü değişen programlar güncellenebiliyor; Prefetch temizliği artık önerilmiyor; sürüm notları ayrı pencerede"),
             },
