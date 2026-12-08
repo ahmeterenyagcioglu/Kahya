@@ -29,6 +29,8 @@
 
         <FontFamily x:Key="Icons">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
         <FontFamily x:Key="Display">Segoe UI Variable Display, Segoe UI</FontFamily>
+        <!-- Açılışta FontCheck.Mono ile değiştirilir: dosyası eksik bir font kullanılırsa WPF çöker. -->
+        <FontFamily x:Key="Mono">Consolas</FontFamily>
 
         <!-- ───────── butonlar ───────── -->
         <Style x:Key="Btn" TargetType="Button">

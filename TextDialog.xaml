@@ -21,7 +21,7 @@
         <Border Grid.Row="1" Background="{DynamicResource Bg}" CornerRadius="10" Padding="12,10">
             <TextBox x:Name="BodyText" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
                      BorderThickness="0" Background="Transparent" Foreground="{DynamicResource LogText}"
-                     FontFamily="Cascadia Mono, Consolas" FontSize="11.5"/>
+                     FontFamily="{StaticResource Mono}" FontSize="11.5"/>
         </Border>
 
         <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">

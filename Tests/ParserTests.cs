@@ -592,4 +592,22 @@ namespace Kahya.Tests
             Assert.Null(FormatBackup.FolderDestination("\\\\server\\share"));
         }
     }
+
+    public class FontCheckTests
+    {
+        [Fact] // issue #1: dosyası eksik font kullanılınca kayıt kutusu çiziminde çöküyordu.
+        public void Mono_font_uses_only_fonts_with_files()
+        {
+            Assert.True(FontCheck.Usable("Consolas"));
+            Assert.False(FontCheck.Usable("Kahya Olmayan Font 123"));
+            Assert.Contains("Consolas", FontCheck.Mono().Source);
+        }
+
+        [Fact]
+        public void Recognizes_missing_font_file_errors()
+        {
+            Assert.False(FontCheck.IsMissingFontFile(new System.IO.FileNotFoundException("x")));
+            Assert.False(FontCheck.IsMissingFontFile(new InvalidOperationException("x")));
+        }
+    }
 }

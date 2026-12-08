@@ -1675,7 +1675,7 @@
                                                     VerticalAlignment="Center"/>
                                             <StackPanel>
                                                 <TextBlock Text="Windows ürün anahtarı" Style="{StaticResource RowTitle}"/>
-                                                <TextBlock x:Name="KeyText" Style="{StaticResource RowSub}" FontFamily="Cascadia Mono, Consolas"/>
+                                                <TextBlock x:Name="KeyText" Style="{StaticResource RowSub}" FontFamily="{StaticResource Mono}"/>
                                                 <TextBlock x:Name="KeyNote" Style="{StaticResource RowSub}" TextWrapping="Wrap"/>
                                             </StackPanel>
                                         </DockPanel>
@@ -2971,7 +2971,7 @@
                                                             <ColumnDefinition Width="Auto"/>
                                                         </Grid.ColumnDefinitions>
                                                         <TextBlock Text="{Binding Name}" Style="{StaticResource RowTitle}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                                                        <TextBlock Grid.Column="1" Text="{Binding Shown}" FontFamily="Cascadia Mono, Consolas" Foreground="{DynamicResource Muted}"
+                                                        <TextBlock Grid.Column="1" Text="{Binding Shown}" FontFamily="{StaticResource Mono}" Foreground="{DynamicResource Muted}"
                                                                    VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="12,0"/>
                                                         <StackPanel Grid.Column="2" Orientation="Horizontal">
                                                             <Button Content="{Binding RevealLabel}" Style="{StaticResource SmallBtn}" Click="WifiReveal_Click" IsEnabled="{Binding HasPassword}"/>
@@ -3053,10 +3053,10 @@
                                                     </Grid.ColumnDefinitions>
                                                     <TextBlock Text="Birincil" Style="{StaticResource RowSub}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                                                     <TextBox x:Name="DnsPrimaryBox" Grid.Column="1" Style="{StaticResource SearchBox}" Background="{DynamicResource Card}" Padding="10,6"
-                                                             FontFamily="Cascadia Mono, Consolas" KeyDown="CustomDns_KeyDown"/>
+                                                             FontFamily="{StaticResource Mono}" KeyDown="CustomDns_KeyDown"/>
                                                     <TextBlock Grid.Column="2" Text="İkincil" Style="{StaticResource RowSub}" VerticalAlignment="Center" Margin="14,0,8,0"/>
                                                     <TextBox x:Name="DnsSecondaryBox" Grid.Column="3" Style="{StaticResource SearchBox}" Background="{DynamicResource Card}" Padding="10,6"
-                                                             FontFamily="Cascadia Mono, Consolas" KeyDown="CustomDns_KeyDown"
+                                                             FontFamily="{StaticResource Mono}" KeyDown="CustomDns_KeyDown"
                                                              ToolTip="İsteğe bağlı. Birincil yanıt vermezse kullanılır."/>
                                                     <Button Grid.Column="4" Content="Uygula" Style="{StaticResource SmallBtn}" Margin="10,0,0,0" c:Elevation.Required="True"
                                                             VerticalAlignment="Center" Click="CustomDnsApply_Click"/>
@@ -3125,7 +3125,7 @@
                                                                    VerticalAlignment="Center" Margin="0,0,14,0"/>
                                                         <StackPanel VerticalAlignment="Center">
                                                             <TextBlock Text="{Binding Name}" Style="{StaticResource RowTitle}"/>
-                                                            <TextBlock Text="{Binding Details}" Style="{StaticResource RowSub}" FontFamily="Cascadia Mono, Consolas"/>
+                                                            <TextBlock Text="{Binding Details}" Style="{StaticResource RowSub}" FontFamily="{StaticResource Mono}"/>
                                                         </StackPanel>
                                                     </DockPanel>
                                                 </Border>
@@ -3242,7 +3242,7 @@
                 <TextBox x:Name="LogBox" IsReadOnly="True" TextWrapping="Wrap"
                          VerticalScrollBarVisibility="Auto" BorderThickness="0"
                          Background="Transparent" Foreground="{DynamicResource LogText}"
-                         FontFamily="Cascadia Mono, Consolas" FontSize="11.5"/>
+                         FontFamily="{StaticResource Mono}" FontSize="11.5"/>
             </Border>
 
             <!-- Durum çubuğu -->

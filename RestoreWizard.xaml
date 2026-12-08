@@ -358,7 +358,7 @@
                     </StackPanel>
                     <Border Background="{DynamicResource Card}" CornerRadius="10" Padding="12,10">
                         <TextBox x:Name="RunLog" IsReadOnly="True" BorderThickness="0" Background="Transparent" Foreground="{DynamicResource Text}"
-                                 FontFamily="Cascadia Mono, Consolas" FontSize="12" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"/>
+                                 FontFamily="{StaticResource Mono}" FontSize="12" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"/>
                     </Border>
                 </DockPanel>
             </Grid>

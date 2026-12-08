@@ -52,6 +52,7 @@ namespace Kahya
             }
 
             Settings.Read();
+            try { Resources["Mono"] = FontCheck.Mono(); } catch { } // dosyası eksik font kullanılmasın (issue #1)
             WindowsSettings.FinishDefaults(); // geri yüklemede geçici açılan ilke uygulandıysa kaldırılır
             // Data\Lang\en.xml: kendi dilini eklemek isteyen için şablon (yeni sürümde yenilenir).
             try { Lang.ExportTemplate(); } catch { }
@@ -207,6 +208,14 @@ namespace Kahya
             _errorDialogOpen = true;
             try
             {
+                // Bilgisayardaki bir fontun dosyası eksik: Kahya'nın hatası değil, GitHub'a bildirmek bir şey çözmez.
+                if (FontCheck.IsMissingFontFile(ex))
+                {
+                    MessageBox.Show(
+                        T("Bilgisayardaki bir yazı tipinin (font) dosyası eksik; Windows onu hâlâ yüklü sanıyor. Bu yüzden bazı yazılar gösterilemedi.\n\nBilgisayarı yeniden başlatmak çoğu zaman düzeltir. Düzelmezse son kurduğun ya da sildiğin fontu yeniden kur."),
+                        T("Kahya - yazı tipi sorunu"), MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
                 var answer = MessageBox.Show(
                     T("{0}\n\nAyrıntılar şu dosyaya kaydedildi:\n{1}", ex.Message, ErrorLogPath) + "\n\n" +
                     T("Geliştiriciye bildirilsin mi? GitHub'da hazır bir sayfa açılır, ayrıntılar panoya da kopyalanır."),
