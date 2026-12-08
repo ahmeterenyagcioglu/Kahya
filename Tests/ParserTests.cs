@@ -610,4 +610,18 @@ namespace Kahya.Tests
             Assert.False(FontCheck.IsMissingFontFile(new InvalidOperationException("x")));
         }
     }
+
+    public class LiteModeTests
+    {
+        [Fact] // 8 GB takılı RAM'li bilgisayar hafif moda girmemeli; 4 GB ya da yazılımla çizim yapan ekran kartı girmeli.
+        public void Weak_pc_detection()
+        {
+            const long gb = 1024L * 1024;
+            Assert.Null(LiteMode.WeakReason(8 * gb, 2));
+            Assert.Null(LiteMode.WeakReason(16 * gb, 2));
+            Assert.NotNull(LiteMode.WeakReason(4 * gb, 2));
+            Assert.NotNull(LiteMode.WeakReason(16 * gb, 0));
+            Assert.Null(LiteMode.WeakReason(0, 2)); // RAM okunamadıysa yalnız ekran kartına bakılır
+        }
+    }
 }

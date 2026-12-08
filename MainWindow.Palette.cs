@@ -48,7 +48,7 @@ namespace Kahya
                 [RestorePageTab] = T("geri al .kahya"),
                 [AutoBackupTab] = T("otomatik yedek klasör ekle sağ tık"),
                 [PreFormatTab] = T("usb etkinleştirme lisans satış"),
-                [AboutTab] = T("dil tema sürüm geçmiş"),
+                [AboutTab] = T("dil tema sürüm geçmiş hafif mod eski bilgisayar yavaş"),
                 [ContextTab] = T("sag tik menu kabuk eklentisi kahya alt menu"),
                 [PowerTab] = T("oyun hazırlığı pil performans zamanlayıcı kapat uyku indirme"),
                 [PermTab] = T("kamera mikrofon konum izin"),

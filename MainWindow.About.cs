@@ -27,6 +27,7 @@ namespace Kahya
             UpdateThemeButtons();
             TrayBox.IsChecked = Settings.TrayEnabled;
             AlwaysAdminBox.IsChecked = Settings.AlwaysAdmin;
+            UpdateLiteModeButtons();
             AutostartBox.IsChecked = Tray.Autostart;
             UpdateCacheAlertButtons();
             AppUpdateText.Text = UpdateChecker.Configured ? "" : T("Güncelleme kontrolü için GitHub deposu henüz ayarlanmadı.");
@@ -215,6 +216,25 @@ namespace Kahya
             Theme.Set(mode);
             Settings.Theme = Theme.Mode;
             SaveSettings();
+        }
+
+        void LiteMode_Click(object sender, RoutedEventArgs e)
+        {
+            Settings.LiteMode = (string)((FrameworkElement)sender).Tag;
+            SaveSettings();
+            UpdateLiteModeButtons();
+        }
+
+        /// <summary>Seçili düğme ve altında durum: şu an açık mı, neden, değişiklik ne zaman uygulanır.</summary>
+        void UpdateLiteModeButtons()
+        {
+            foreach (var b in LiteModePanel.Children.OfType<System.Windows.Controls.Button>()) Highlight(b, (string)b.Tag == Settings.LiteMode);
+            bool wanted = Settings.LiteMode == "on" || (Settings.LiteMode == "auto" && LiteMode.AutoReason != null);
+            var text = T("Efektler (saydam arka plan, geçişler, gölgeler) kapanır; eski bilgisayarda daha akıcı.");
+            if (Settings.LiteMode == "auto")
+                text += " " + (LiteMode.AutoReason != null ? T("Bu bilgisayarda açık: {0}.", LiteMode.AutoReason) : T("Bu bilgisayarda gerek yok, kapalı."));
+            if (wanted != LiteMode.Active) text += " " + T("Kahya yeniden açılınca uygulanır.");
+            LiteModeInfo.Text = text;
         }
 
         void UpdateThemeButtons()

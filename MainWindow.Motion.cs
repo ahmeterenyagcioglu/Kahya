@@ -12,7 +12,7 @@ namespace Kahya
     /// </summary>
     public partial class MainWindow
     {
-        static bool Motion => SystemParameters.ClientAreaAnimation;
+        static bool Motion => SystemParameters.ClientAreaAnimation && !Core.LiteMode.Active;
 
         static readonly IEasingFunction Decelerate = new CubicEase { EasingMode = EasingMode.EaseOut };
 

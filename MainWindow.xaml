@@ -2009,6 +2009,20 @@
                                         </Border>
                                     </DockPanel>
                                     <DockPanel Margin="0,0,0,12">
+                                        <TextBlock Text="Hafif mod" Style="{StaticResource Label}" Width="150"/>
+                                        <StackPanel>
+                                            <Border Style="{StaticResource SegBar}" Background="{DynamicResource Row}" HorizontalAlignment="Left">
+                                                <StackPanel x:Name="LiteModePanel" Orientation="Horizontal">
+                                                    <Button Content="Otomatik" Style="{StaticResource Seg}" Tag="auto" Click="LiteMode_Click"
+                                                            ToolTip="8 GB'tan az RAM ya da zayıf ekran kartı varsa kendiliğinden açılır"/>
+                                                    <Button x:Name="LiteOnBtn" Content="Açık" Style="{StaticResource Seg}" Tag="on" Click="LiteMode_Click"/>
+                                                    <Button Content="Kapalı" Style="{StaticResource Seg}" Tag="off" Click="LiteMode_Click"/>
+                                                </StackPanel>
+                                            </Border>
+                                            <TextBlock x:Name="LiteModeInfo" Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                    <DockPanel Margin="0,0,0,12">
                                         <TextBlock Text="Bildirim alanı" Style="{StaticResource Label}" Width="150"/>
                                         <StackPanel>
                                             <CheckBox x:Name="TrayBox" Click="TraySetting_Click"
@@ -3265,7 +3279,7 @@
         <!-- ═════════════ Komut paleti (Ctrl+K) ═════════════ -->
         <Grid x:Name="Palette" Grid.ColumnSpan="2" Visibility="Collapsed" Background="#66000000"
               MouseLeftButtonDown="PaletteBackdrop_MouseDown">
-            <Border Background="{DynamicResource Card}" CornerRadius="12" Padding="10" Margin="40,70,40,40" MaxWidth="620"
+            <Border x:Name="PaletteCard" Background="{DynamicResource Card}" CornerRadius="12" Padding="10" Margin="40,70,40,40" MaxWidth="620"
                     VerticalAlignment="Top" MouseLeftButtonDown="PaletteBox_MouseDown">
                 <Border.Effect>
                     <DropShadowEffect BlurRadius="30" ShadowDepth="6" Opacity="0.35"/>
@@ -3324,7 +3338,7 @@
         </Grid>
         <!-- ═════════════ İlk açılış tanıtımı ═════════════ -->
         <Grid x:Name="Tour" Grid.ColumnSpan="2" Visibility="Collapsed" Background="#66000000">
-            <Border Background="{DynamicResource Card}" CornerRadius="14" Padding="28,24" Margin="40" MaxWidth="520"
+            <Border x:Name="TourCard" Background="{DynamicResource Card}" CornerRadius="14" Padding="28,24" Margin="40" MaxWidth="520"
                     VerticalAlignment="Center" HorizontalAlignment="Center">
                 <Border.Effect>
                     <DropShadowEffect BlurRadius="30" ShadowDepth="6" Opacity="0.35"/>

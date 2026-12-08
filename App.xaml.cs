@@ -53,6 +53,7 @@ namespace Kahya
 
             Settings.Read();
             try { Resources["Mono"] = FontCheck.Mono(); } catch { } // dosyası eksik font kullanılmasın (issue #1)
+            LiteMode.Init(Settings.LiteMode);
             WindowsSettings.FinishDefaults(); // geri yüklemede geçici açılan ilke uygulandıysa kaldırılır
             // Data\Lang\en.xml: kendi dilini eklemek isteyen için şablon (yeni sürümde yenilenir).
             try { Lang.ExportTemplate(); } catch { }

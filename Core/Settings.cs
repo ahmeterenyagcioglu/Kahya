@@ -83,6 +83,9 @@ namespace Kahya.Core
         /// <summary>"system" (Windows'a uyar), "dark" ya da "light".</summary>
         public static string Theme { get; set; } = "system";
 
+        /// <summary>Hafif mod: "auto" (zayıf bilgisayarda kendiliğinden), "on" ya da "off".</summary>
+        public static string LiteMode { get; set; } = "auto";
+
         /// <summary>Pencere kapatılınca bildirim alanında çalışmaya devam et.</summary>
         public static bool TrayEnabled { get; set; }
 
@@ -172,6 +175,7 @@ namespace Kahya.Core
                         case "restorePoint": RestorePointBeforeUpdates = value == "1"; break;
                         case "lang": Language = System.Text.RegularExpressions.Regex.IsMatch(value, "^[a-z]{2,3}(-[a-z0-9]{2,8})?$") ? value : null; break;
                         case "theme": Theme = value == "dark" || value == "light" ? value : "system"; break;
+                        case "liteMode": LiteMode = value == "on" || value == "off" ? value : "auto"; break;
                         case "tray": TrayEnabled = value == "1"; break;
                         case "alwaysAdmin": AlwaysAdmin = value == "1"; break;
                         case "tourDone": TourDone = value == "1"; break;
@@ -239,6 +243,7 @@ namespace Kahya.Core
                     "scheduleDay=" + ScheduleDay,
                     "scheduleHour=" + ScheduleHour,
                     "theme=" + Theme,
+                    "liteMode=" + LiteMode,
                     "tray=" + (TrayEnabled ? "1" : "0"),
                     "alwaysAdmin=" + (AlwaysAdmin ? "1" : "0"),
                     "hideEmpty=" + (HideEmptyItems ? "1" : "0"),

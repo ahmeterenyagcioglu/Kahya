@@ -2083,7 +2083,7 @@
   <t tr="yedekle format">backup reinstall format</t>
   <t tr="geri al .kahya">restore .kahya</t>
   <t tr="usb etkinleştirme lisans satış">usb activation license sell</t>
-  <t tr="dil tema sürüm geçmiş">language theme version history</t>
+  <t tr="dil tema sürüm geçmiş hafif mod eski bilgisayar yavaş">language theme version history lite mode old pc slow</t>
   <t tr="İşlem">Action</t>
   <t tr="bakım">maintenance</t>
   <t tr="Rapor oluştur">Create report</t>
@@ -2548,4 +2548,12 @@
   <t tr="• Windows ayarları › Sağ tık menüsü: programların sağ tık menüsüne eklediği satırları kapat/aç; kaldırılmış programlardan kalanlar işaretli, Geçmiş'ten geri alınır\n• Kahya'nın kendi sağ tık menüsü (Ayarlar'dan açılır): boyutunu göster, kopyaları bul, klasörü yedekle (çift tıklayınca eski yerine döner), otomatik yedeğe ekle, hangi program kullanıyor, kalıcı sil, .dmp oku\n• Güç › Zamanlayıcı: indirme bitince ya da 30 dk/1/2 saat sonra kapat, uyut ya da yeniden başlat\n• Disk analizi: önceki taramadan beri en çok büyüyen klasörler; Genel bakış'ta öneri kartı\n• Otomatik yedeğe istediğin klasörü ekle; büyük klasörler bulut kopyasının dışında tutulabilir\n• Düzeltme: bilgisayarda dosyası eksik bir font varsa Kahya hata veriyordu">• Windows settings › Context menu: turn off/on the lines programs add to the right-click menu; leftovers from uninstalled programs are marked, undo from History\n• Kahya's own right-click menu (turn on in Settings): show size, find duplicates, back up folder (double-click puts it back), add to automatic backup, which program is using it, delete permanently, read .dmp\n• Power › Timer: shut down, sleep or restart when downloads finish or after 30 min/1/2 hours\n• Disk analysis: folders that grew most since the last scan; suggestion card on Overview\n• Add any folder to the automatic backup; big folders can be kept out of the cloud copy\n• Fix: Kahya showed an error when a font file was missing on the PC</t>
   <t tr="Bilgisayardaki bir yazı tipinin (font) dosyası eksik; Windows onu hâlâ yüklü sanıyor. Bu yüzden bazı yazılar gösterilemedi.\n\nBilgisayarı yeniden başlatmak çoğu zaman düzeltir. Düzelmezse son kurduğun ya da sildiğin fontu yeniden kur.">A font file is missing on this PC, but Windows still thinks the font is installed. So some text couldn't be shown.\n\nRestarting the PC usually fixes it. If not, reinstall the font you most recently installed or deleted.</t>
   <t tr="Kahya - yazı tipi sorunu">Kahya - font problem</t>
+  <t tr="Hafif mod">Lite mode</t>
+  <t tr="8 GB'tan az RAM ya da zayıf ekran kartı varsa kendiliğinden açılır">Turns on by itself with less than 8 GB RAM or a weak graphics card</t>
+  <t tr="Efektler (saydam arka plan, geçişler, gölgeler) kapanır; eski bilgisayarda daha akıcı.">Effects (transparent background, transitions, shadows) are turned off; smoother on old PCs.</t>
+  <t tr="Bu bilgisayarda açık: {0}.">On for this PC: {0}.</t>
+  <t tr="Bu bilgisayarda gerek yok, kapalı.">Not needed on this PC, off.</t>
+  <t tr="Kahya yeniden açılınca uygulanır.">Takes effect when Kahya is reopened.</t>
+  <t tr="{0} RAM">{0} RAM</t>
+  <t tr="ekran kartı zayıf">weak graphics card</t>
 </language>

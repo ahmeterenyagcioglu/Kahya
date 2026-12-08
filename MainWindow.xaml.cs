@@ -31,7 +31,12 @@ namespace Kahya
         {
             InitializeComponent();
             Lang.TranslateTree(this);
-            SourceInitialized += (s, e) => { Backdrop.Apply(this); TitleBar.Apply(this); };
+            SourceInitialized += (s, e) =>
+            {
+                if (!LiteMode.Active) Backdrop.Apply(this); // hafif modda düz renk
+                TitleBar.Apply(this);
+            };
+            if (LiteMode.Active) PaletteCard.Effect = TourCard.Effect = null; // gölgeler
             FitToWorkArea();
             PreviewMouseWheel += BusyWheel;
             PreviewKeyDown += Palette_WindowKeyDown;
