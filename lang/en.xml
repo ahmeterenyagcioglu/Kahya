@@ -2557,4 +2557,5 @@
   <t tr="{0} RAM">{0} RAM</t>
   <t tr="ekran kartı zayıf">weak graphics card</t>
   <t tr="Ücretsiz ve açık kaynak (GPL-3.0).">Free and open source (GPL-3.0).</t>
+  <t tr="Gereken ek bileşenler:">Required components:</t>
 </language>

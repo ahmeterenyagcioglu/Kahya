@@ -63,6 +63,13 @@ try {
             return status;
         }
 
+        /// <summary>
+        /// Windows, MaxDownloadSize'da bütün dil/sürüm seçeneklerinin toplamını verebiliyor (ör. Windows 11 26H2 için 94,7 GB).
+        /// 1 GB'ın üstü gerçek indirme boyutunu göstermediği için yazılmaz.
+        /// </summary>
+        internal static string SizeText(long size) =>
+            size > 0 && size <= 1024L * 1024 * 1024 ? $" ({Format.Bytes(size)})" : "";
+
         public static bool RebootRequired()
         {
             try

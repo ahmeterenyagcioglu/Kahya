@@ -47,7 +47,7 @@ namespace Kahya
             _wu.PausedUntil = WindowsUpdateInfo.PausedUntil();
             WuText.Text = WindowsUpdateInfo.Summary(_wu);
             WuText.SetResourceReference(TextBlock.ForegroundProperty, _wu.RebootRequired || _wu.Pending.Count > 0 ? "Warn" : "Muted");
-            WuList.ItemsSource = _wu.Pending.Select(p => "• " + p.title + (p.size > 0 ? $" ({Format.Bytes(p.size)})" : "")).ToList();
+            WuList.ItemsSource = _wu.Pending.Select(p => "• " + p.title + WindowsUpdateInfo.SizeText(p.size)).ToList();
             Elevation.SetText(WuPauseBtn, _wu.PausedUntil.HasValue ? T("Devam ettir") : T("1 hafta ertele"));
         }
 

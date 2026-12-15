@@ -231,6 +231,8 @@ namespace Kahya.Core
             (@"^Microsoft is not responsible for", null, false),
             (@"^Downloading (https?://\S+)", "İndiriliyor: {0}", false),
             (@"^Successfully verified installer hash", "Kurulum dosyası doğrulandı", false),
+            (@"^This package requires the following dependencies", "Gereken ek bileşenler:", false),
+            (@"^- (Packages|Windows Features|Windows Libraries|External)\b", null, false),
             (@"^Extracting archive", "Arşiv açılıyor…", false),
             (@"^Successfully extracted archive", "Arşiv açıldı", false),
             (@"^Starting package install", "Kurulum başladı…", false),

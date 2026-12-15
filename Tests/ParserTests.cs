@@ -624,4 +624,23 @@ namespace Kahya.Tests
             Assert.Null(LiteMode.WeakReason(0, 2)); // RAM okunamadıysa yalnız ekran kartına bakılır
         }
     }
+
+    public class UpdateTextTests
+    {
+        [Fact] // Windows'un verdiği şişik boyutlar (tüm seçeneklerin toplamı) gösterilmemeli.
+        public void Inflated_update_size_is_hidden()
+        {
+            Assert.Equal("", WindowsUpdateInfo.SizeText(0));
+            Assert.Equal("", WindowsUpdateInfo.SizeText(94L * 1024 * 1024 * 1024));
+            Assert.Contains("185", WindowsUpdateInfo.SizeText(185L * 1024 * 1024));
+        }
+
+        [Fact]
+        public void Winget_dependency_lines()
+        {
+            Assert.DoesNotContain("This package", Winget.Friendly("This package requires the following dependencies:"));
+            Assert.Null(Winget.Friendly("- Packages"));
+            Assert.Equal("Microsoft.VCRedist.2015+.x64", Winget.Friendly("Microsoft.VCRedist.2015+.x64"));
+        }
+    }
 }
