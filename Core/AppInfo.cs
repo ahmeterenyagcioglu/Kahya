@@ -40,6 +40,11 @@ namespace Kahya.Core
         {
             new ReleaseNote
             {
+                Version = "1.9.7", Date = T("15 Aralık 2026"),
+                Notes = T("• Hafif mod (Ayarlar): eski bilgisayarlarda saydam arka plan, geçişler ve gölgeler kapanır; 8 GB'tan az RAM ya da zayıf ekran kartında kendiliğinden açılır\n• Düzeltme: Windows Update listesinde yanlış, çok büyük indirme boyutları görünüyordu (ör. 94,7 GB)\n• Düzeltme: uygulama güncellerken işlem kaydında kalan İngilizce satırlar\n• Kahya artık GPL-3.0 lisanslı açık kaynak")
+            },
+            new ReleaseNote
+            {
                 Version = "1.9.6", Date = T("8 Aralık 2026"),
                 Notes = T("• Windows ayarları › Sağ tık menüsü: programların sağ tık menüsüne eklediği satırları kapat/aç; kaldırılmış programlardan kalanlar işaretli, Geçmiş'ten geri alınır\n• Kahya'nın kendi sağ tık menüsü (Ayarlar'dan açılır): boyutunu göster, kopyaları bul, klasörü yedekle (çift tıklayınca eski yerine döner), otomatik yedeğe ekle, hangi program kullanıyor, kalıcı sil, .dmp oku\n• Güç › Zamanlayıcı: indirme bitince ya da 30 dk/1/2 saat sonra kapat, uyut ya da yeniden başlat\n• Disk analizi: önceki taramadan beri en çok büyüyen klasörler; Genel bakış'ta öneri kartı\n• Otomatik yedeğe istediğin klasörü ekle; büyük klasörler bulut kopyasının dışında tutulabilir\n• Düzeltme: bilgisayarda dosyası eksik bir font varsa Kahya hata veriyordu"),
             },

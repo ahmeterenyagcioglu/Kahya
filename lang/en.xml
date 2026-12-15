@@ -2558,4 +2558,6 @@
   <t tr="ekran kartı zayıf">weak graphics card</t>
   <t tr="Ücretsiz ve açık kaynak (GPL-3.0).">Free and open source (GPL-3.0).</t>
   <t tr="Gereken ek bileşenler:">Required components:</t>
+  <t tr="15 Aralık 2026">15 December 2026</t>
+  <t tr="• Hafif mod (Ayarlar): eski bilgisayarlarda saydam arka plan, geçişler ve gölgeler kapanır; 8 GB'tan az RAM ya da zayıf ekran kartında kendiliğinden açılır\n• Düzeltme: Windows Update listesinde yanlış, çok büyük indirme boyutları görünüyordu (ör. 94,7 GB)\n• Düzeltme: uygulama güncellerken işlem kaydında kalan İngilizce satırlar\n• Kahya artık GPL-3.0 lisanslı açık kaynak">• Lite mode (Settings): turns off the translucent background, transitions and shadows on older PCs; turns on by itself with less than 8 GB RAM or a weak graphics card\n• Fix: the Windows Update list showed wrong, very large download sizes (e.g. 94.7 GB)\n• Fix: leftover English lines in the log while updating apps\n• Kahya is now open source under GPL-3.0</t>
 </language>
