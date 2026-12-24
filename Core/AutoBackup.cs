@@ -28,6 +28,21 @@ namespace Kahya.Core
         /// <summary>Yedeği alır, eskileri siler; paketin yolunu döndürür. Hedef yoksa (USB takılı değil) hata fırlatır.</summary>
         public static string Run(string target, CleanContext ctx)
         {
+            try
+            {
+                var zip = RunCore(target, ctx);
+                BackupWatch.Succeeded(target);
+                return zip;
+            }
+            catch (Exception ex) when (!(ex is OperationCanceledException))
+            {
+                BackupWatch.Failed(target, ex.Message);
+                throw;
+            }
+        }
+
+        static string RunCore(string target, CleanContext ctx)
+        {
             if (string.IsNullOrEmpty(target) || !Directory.Exists(target))
                 throw new DirectoryNotFoundException(T("Yedek konumu bulunamadı: {0}. USB bellek ya da disk takılı mı?", target ?? "—"));
 
@@ -316,12 +331,23 @@ namespace Kahya.Core
         {
             try
             {
-                if (string.IsNullOrEmpty(target) || !Directory.Exists(target)) return null;
-                var latest = Directory.GetDirectories(target, "Kahya-Yedek-*" + Suffix).Where(d => IsOwn(d))
-                    .Select(d => Directory.GetCreationTime(d)).DefaultIfEmpty().Max();
-                return latest == default ? (DateTime?)null : latest;
+                var package = LatestPackage(target);
+                return package == null ? (DateTime?)null : Directory.GetCreationTime(Path.GetDirectoryName(package));
             }
             catch { return null; }
+        }
+
+        /// <summary>
+        /// Bu bilgisayarın hedefteki en yeni otomatik yedek paketi; yoksa null. Yarım kalmış (elektrik gitti) ya da şu an
+        /// yazılan yedek sayılmaz: paketin açıklaması en son yazılır.
+        /// </summary>
+        public static string LatestPackage(string target)
+        {
+            if (string.IsNullOrEmpty(target) || !Directory.Exists(target)) return null;
+            return Directory.GetDirectories(target, "Kahya-Yedek-*" + Suffix).Where(d => IsOwn(d))
+                .OrderByDescending(d => Directory.GetCreationTimeUtc(d))
+                .Select(d => Path.Combine(d, Path.GetFileName(d) + BackupArchive.PackageExtension))
+                .FirstOrDefault(z => File.Exists(z) && BackupArchive.ReadComment(z) != null);
         }
 
         static string ReadMe(List<string> done)

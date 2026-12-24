@@ -157,12 +157,22 @@ namespace Kahya
             if (on) parts.Add(Scheduler.Describe(Settings.AutoBackupMode, Settings.AutoBackupDay, Settings.AutoBackupHour) + " · " +
                               T("bilgisayar kapalıysa ilk açılışta alınır"));
             var latest = AutoBackup.Latest(_backupTarget);
-            parts.Add(latest == null ? T("Henüz otomatik yedek yok") : T("Son otomatik yedek: {0:dd.MM.yyyy HH:mm}", latest.Value));
+            parts.Add(!Directory.Exists(_backupTarget) ? T("Yedek yeri şu an takılı değil") : latest == null ? T("Henüz otomatik yedek yok") : T("Son otomatik yedek: {0:dd.MM.yyyy HH:mm}", latest.Value));
+            var tested = BackupWatch.LastTest(_backupTarget);
+            if (tested != null) parts.Add(tested.Value.ok ? T("{0:dd.MM.yyyy} sınandı: sağlam", tested.Value.date) : "⚠ " + T("{0:dd.MM.yyyy} sınandı: bozuk", tested.Value.date));
+            AutoBackupTestBtn.IsEnabled = !_autoBackupBusy && latest != null;
             var sys = Path.GetPathRoot(Environment.GetFolderPath(Environment.SpecialFolder.Windows));
             bool onSystem = _backupTarget.StartsWith(sys, StringComparison.OrdinalIgnoreCase);
             if (on && onSystem) parts.Add("⚠ " + T("Yedek C: diskinde; disk bozulursa yedek de gider. Mümkünse USB ya da ikinci bir disk seç."));
             AutoBackupInfo.Text = string.Join(" · ", parts);
             AutoBackupInfo.SetResourceReference(TextBlock.ForegroundProperty, on && onSystem ? "Warn" : "Muted");
+
+            BackupWatch.Alert alert = null;
+            try { if (on) alert = BackupWatch.Check(_backupTarget, Settings.AutoBackupMode); } catch { }
+            AutoBackupAlert.Text = alert == null ? "" : "⚠ " + alert.Title + "\n" + alert.Detail;
+            AutoBackupAlert.Visibility = alert == null ? Visibility.Collapsed : Visibility.Visible;
+            // Genel bakış'taki kart da aynı durumu göstersin (yedek alınınca kalksın).
+            _backupAlert = alert;
         }
 
         void MarkSeg(Panel panel, Func<Button, bool> active)
@@ -216,6 +226,48 @@ namespace Kahya
             }
             SaveSettings();
             RefreshAutoBackup();
+        }
+
+        /// <summary>"Yedeği sına": en yeni otomatik yedek baştan sona okunur; hiçbir şey değişmez.</summary>
+        async void AutoBackupTest_Click(object sender, RoutedEventArgs e)
+        {
+            if (_autoBackupBusy || _busy) return;
+            _autoBackupBusy = true;
+            var target = _backupTarget;
+            var token = SetBusy(T("sınanıyor…"));
+            ShowLog(true);
+            Log("──────────");
+            string message;
+            try
+            {
+                var ctx = Context(token);
+                var (package, files, problems) = await Task.Run(() =>
+                {
+                    var zip = AutoBackup.LatestPackage(target) ?? throw new FileNotFoundException(T("Sınanacak bir otomatik yedek bulunamadı."));
+                    ctx.Log(T("Yedek sınanıyor: {0}", zip));
+                    List<string> bad;
+                    int count = 0;
+                    try { bad = BackupArchive.Test(zip, ctx, out count); }
+                    catch (InvalidDataException ex) { bad = new List<string> { ex.Message }; } // paket hiç açılmıyor
+                    BackupWatch.Tested(target, zip, bad.Count == 0);
+                    return (zip, count, bad);
+                });
+                foreach (var p in problems.Take(50)) Log("   ✖ " + p);
+                message = problems.Count == 0
+                    ? T("Yedek sağlam: {0} dosyanın hepsi okundu.", files)
+                    : T("Yedekte {0} sorun var:\n\n{1}\n\n\"Şimdi al\" ile yeni bir yedek al. Tekrarlarsa yedek diski bozuluyor olabilir.",
+                        problems.Count, string.Join("\n", problems.Take(5)) + (problems.Count > 5 ? "\n…" : ""));
+                Log((problems.Count == 0 ? "✔ " : "! ") + message.Split('\n')[0]);
+            }
+            catch (OperationCanceledException) { message = null; Log(T("Sınama iptal edildi.")); }
+            catch (Exception ex) { message = T("Yedek sınanamadı: {0}", ex.Message); Log("! " + message); }
+            finally
+            {
+                ApplyBusy(false);
+                _autoBackupBusy = false;
+                RefreshAutoBackup();
+            }
+            if (message != null) Info(message);
         }
 
         async void AutoBackupNow_Click(object sender, RoutedEventArgs e)

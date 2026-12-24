@@ -2540,7 +2540,7 @@
   <t tr="Önceki yedeklerdeki kopyası silinmedi.">Its copies in earlier backups were not deleted.</t>
   <t tr="Klasör ekle…">Add folder…</t>
   <t tr="Başka bir klasörü de ekler. Gezgin'de sağ tık › Kahya › Otomatik yedeğe ekle ile de olur.">Adds another folder too. You can also right-click it in Explorer › Kahya › Add to automatic backup.</t>
-  <t tr="otomatik yedek klasör ekle sağ tık">automatic backup add folder right click</t>
+  <t tr="otomatik yedek klasör ekle sağ tık sına bozuk kontrol">automatic backup add folder right click test damaged check</t>
   <t tr="8 Aralık 2026">December 8, 2026</t>
   <t tr="• Windows ayarları › Sağ tık menüsü: programların sağ tık menüsüne eklediği satırları kapat/aç; kaldırılmış programlardan kalanlar işaretli, Geçmiş'ten geri alınır\n• Kahya'nın kendi sağ tık menüsü (Ayarlar'dan açılır): boyutunu göster, kopyaları bul, klasörü yedekle (çift tıklayınca eski yerine döner), otomatik yedeğe ekle, hangi program kullanıyor, kalıcı sil, .dmp oku\n• Güç › Zamanlayıcı: indirme bitince ya da 30 dk/1/2 saat sonra kapat, uyut ya da yeniden başlat\n• Disk analizi: önceki taramadan beri en çok büyüyen klasörler; Genel bakış'ta öneri kartı\n• Otomatik yedeğe istediğin klasörü ekle; büyük klasörler bulut kopyasının dışında tutulabilir\n• Düzeltme: bilgisayarda dosyası eksik bir font varsa Kahya hata veriyordu">• Windows settings › Context menu: turn off/on the lines programs add to the right-click menu; leftovers from uninstalled programs are marked, undo from History\n• Kahya's own right-click menu (turn on in Settings): show size, find duplicates, back up folder (double-click puts it back), add to automatic backup, which program is using it, delete permanently, read .dmp\n• Power › Timer: shut down, sleep or restart when downloads finish or after 30 min/1/2 hours\n• Disk analysis: folders that grew most since the last scan; suggestion card on Overview\n• Add any folder to the automatic backup; big folders can be kept out of the cloud copy\n• Fix: Kahya showed an error when a font file was missing on the PC</t>
   <t tr="Bilgisayardaki bir yazı tipinin (font) dosyası eksik; Windows onu hâlâ yüklü sanıyor. Bu yüzden bazı yazılar gösterilemedi.\n\nBilgisayarı yeniden başlatmak çoğu zaman düzeltir. Düzelmezse son kurduğun ya da sildiğin fontu yeniden kur.">A font file is missing on this PC, but Windows still thinks the font is installed. So some text couldn't be shown.\n\nRestarting the PC usually fixes it. If not, reinstall the font you most recently installed or deleted.</t>
@@ -2567,4 +2567,25 @@
   <t tr="Kahya: süre doldu, bilgisayar 1 dakika içinde kapanacak.">Kahya: time's up, the PC will shut down in 1 minute.</t>
   <t tr="Bilgisayar 1 dakika içinde yeniden başlayacak.">The PC will restart in 1 minute.</t>
   <t tr="Vazgeçmek için İptal'e bas.">Press Cancel to stop it.</t>
+  <t tr="Yedek sınanıyor… %{0}">Testing backup… {0}%</t>
+  <t tr="{0}: içeriği bozulmuş">{0}: contents are damaged</t>
+  <t tr="Yedeğe bak">View backup</t>
+  <t tr="{0:dd.MM.yyyy} sınandı: sağlam">tested {0:dd.MM.yyyy}: OK</t>
+  <t tr="{0:dd.MM.yyyy} sınandı: bozuk">tested {0:dd.MM.yyyy}: damaged</t>
+  <t tr="sınanıyor…">testing…</t>
+  <t tr="Sınanacak bir otomatik yedek bulunamadı.">No automatic backup found to test.</t>
+  <t tr="Yedek sınanıyor: {0}">Testing backup: {0}</t>
+  <t tr="Yedek sağlam: {0} dosyanın hepsi okundu.">Backup is fine: all {0} files were read.</t>
+  <t tr="Yedekte {0} sorun var:\n\n{1}\n\n&quot;Şimdi al&quot; ile yeni bir yedek al. Tekrarlarsa yedek diski bozuluyor olabilir.">The backup has {0} problems:\n\n{1}\n\nMake a new one with "Back up now". If it happens again, the backup drive may be failing.</t>
+  <t tr="Sınama iptal edildi.">Test cancelled.</t>
+  <t tr="Yedek sınanamadı: {0}">Couldn't test the backup: {0}</t>
+  <t tr="Yedeği sına">Test backup</t>
+  <t tr="Son otomatik yedeği baştan sona okur; bozuk dosya var mı bakar. Hiçbir şeyi değiştirmez.">Reads the latest automatic backup from start to end and looks for damaged files. Changes nothing.</t>
+  <t tr="Son otomatik yedek bozuk">The latest automatic backup is damaged</t>
+  <t tr="Sınamada sorun çıktı; &quot;Şimdi al&quot; ile yeni bir yedek al">The test found problems; make a new one with "Back up now"</t>
+  <t tr="Otomatik yedek açık ama hiç yedek yok">Automatic backup is on but there is no backup</t>
+  <t tr="Son otomatik yedek alınamadı">The last automatic backup failed</t>
+  <t tr="Otomatik yedek {0} gündür alınamıyor">No automatic backup for {0} days</t>
+  <t tr="Bilgisayar yedek saatinde kapalı kalmış olabilir; &quot;Şimdi al&quot; ile hemen alabilirsin">The PC may have been off at backup time; use "Back up now" to make one</t>
+  <t tr="Yedek yeri şu an takılı değil">The backup location isn't connected right now</t>
 </language>

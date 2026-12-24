@@ -644,6 +644,41 @@ namespace Kahya.Tests
         }
     }
 
+    public class BackupWatchTests
+    {
+        static readonly DateTime Now = new DateTime(2026, 12, 24, 12, 0, 0);
+        static string Key(BackupWatch.State s, string mode, bool reachable, int? latestDaysAgo, bool bad = false) =>
+            BackupWatch.Evaluate(s, mode, reachable, latestDaysAgo == null ? (DateTime?)null : Now.AddDays(-latestDaysAgo.Value), bad, Now)?.Key;
+        static BackupWatch.State S(int since, int? ok = null, int? fail = null) => new BackupWatch.State
+        { Target = "E:\\", Since = Now.AddDays(-since), Ok = ok == null ? (DateTime?)null : Now.AddDays(-ok.Value), Fail = fail == null ? (DateTime?)null : Now.AddDays(-fail.Value), Reason = "neden" };
+
+        [Fact]
+        public void Warns_only_when_backup_is_late_or_failing()
+        {
+            Assert.Null(Key(S(1), "weekly", true, null));              // yeni açıldı, ilk yedek zamanı gelmedi
+            Assert.Null(Key(S(90), "weekly", true, 7));
+            Assert.Null(Key(S(90), "biweekly", true, 14));
+            Assert.Equal("backup-late", Key(S(90), "weekly", true, 11));
+            Assert.Equal("backup-late", Key(S(90), "daily", true, 4));
+            Assert.Equal("backup-late", Key(S(90, ok: 1), "weekly", true, null)); // yedekler silinmiş
+            Assert.Null(Key(S(90, ok: 3), "weekly", false, null));     // USB takılı değil ama yedek yeni
+            Assert.Equal("backup-late", Key(S(90, ok: 20), "weekly", false, null));
+            Assert.Equal("backup-failed", Key(S(90, ok: 7, fail: 0), "weekly", true, 7));
+            Assert.Null(Key(S(90, fail: 5), "weekly", true, 1));       // hatadan sonra yedek alınmış
+            Assert.Equal("backup-bad", Key(S(90), "weekly", true, 1, bad: true));
+        }
+
+        [Fact]
+        public void State_round_trips()
+        {
+            var s = S(5, 2, 1);
+            s.Reason = "a=b\nc";
+            var r = BackupWatch.Parse(BackupWatch.Lines(s));
+            Assert.Equal((s.Target, s.Since, s.Ok, s.Fail, "a=b c"), (r.Target, r.Since, r.Ok, r.Fail, r.Reason));
+            Assert.Null(r.Test);
+        }
+    }
+
     /// <summary>1.9.8: yedek ve kalıcı silmede veri kaybettiren durumlar.</summary>
     public class BackupSafetyTests : IDisposable
     {
@@ -776,6 +811,36 @@ namespace Kahya.Tests
                 Assert.Equal(32, Assert.ThrowsAny<IOException>(() => FileTree.Delete(P("klasor"))).HResult & 0xFFFF);
             Assert.True(File.Exists(P("klasor", "acik.txt")));
             Assert.False(File.Exists(P("klasor", "a.txt")));
+        }
+
+        [Fact] // .NET Framework CRC'ye bakmaz: sıkıştırılmadan duran fotoğrafın içi bozulunca da yakalanmalı.
+        public void Backup_test_finds_damaged_file()
+        {
+            File.WriteAllText(P("klasor", BackupArchive.ManifestEntry), "m");
+            File.WriteAllText(P("klasor", "foto.jpg"), "SAGLAMFOTOGRAF");
+            var zip = P("y.kahya");
+            BackupArchive.Create(P("klasor"), zip, _ctx);
+            Assert.Empty(BackupArchive.Test(zip, _ctx, out var files));
+            Assert.Equal(3, files);
+
+            var bytes = File.ReadAllBytes(zip);
+            var at = System.Text.Encoding.GetEncoding(28591).GetString(bytes).IndexOf("SAGLAMFOTOGRAF", StringComparison.Ordinal);
+            bytes[at + 3] ^= 0xFF;
+            File.WriteAllBytes(zip, bytes);
+            Assert.StartsWith("foto.jpg", Assert.Single(BackupArchive.Test(zip, _ctx, out _)));
+        }
+
+        [Fact] // Elektrik gidince yarım kalan yedek klasörü "son yedek" sayılmaz.
+        public void Unfinished_backup_is_not_latest()
+        {
+            var name = "Kahya-Yedek-" + FormatBackup.Safe(Environment.MachineName) + "-2026-12-";
+            Directory.CreateDirectory(P("t", name + "20_1200-oto"));
+            var good = P("t", name + "20_1200-oto", name + "20_1200-oto.kahya");
+            BackupArchive.Create(P("klasor"), good, _ctx);
+            BackupArchive.WriteComment(good, "ozet");
+            Directory.CreateDirectory(P("t", name + "21_1200-oto"));
+            File.WriteAllText(P("t", name + "21_1200-oto", name + "21_1200-oto.kahya"), "yarim");
+            Assert.Equal(good, AutoBackup.LatestPackage(P("t")));
         }
 
         [Fact]

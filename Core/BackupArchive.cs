@@ -274,6 +274,67 @@ namespace Kahya.Core
         }
 
         /// <summary>
+        /// Var olan bir paketi sınar: her dosya sonuna kadar okunur, boyutu ve sağlama toplamı (CRC) karşılaştırılır.
+        /// Sorunları döndürür; boşsa paket sağlam. Paket hiç açılamıyorsa hata fırlatır.
+        /// </summary>
+        public static List<string> Test(string zipPath, CleanContext ctx, out int files)
+        {
+            var problems = new List<string>();
+            var buffer = new byte[1 << 16];
+            using (var zip = ZipFile.Open(zipPath, ZipArchiveMode.Read, new UTF8Encoding(false)))
+            {
+                var entries = zip.Entries.Where(e => !e.FullName.EndsWith("/")).ToList();
+                files = entries.Count;
+                if (!entries.Any(e => e.FullName == ManifestEntry)) problems.Add(T("{0}: pakette yok", ManifestEntry));
+                long total = Math.Max(1, entries.Sum(e => e.Length)), done = 0;
+                int lastPercent = -1;
+                foreach (var e in entries)
+                {
+                    try
+                    {
+                        var problem = ReadThrough(e, buffer, ctx);
+                        if (problem != null) problems.Add(problem);
+                    }
+                    catch (Exception ex) when (!(ex is OperationCanceledException)) { problems.Add(e.FullName + ": " + ex.Message); }
+                    done += e.Length;
+                    int percent = (int)(done * 100 / total);
+                    if (percent != lastPercent) { lastPercent = percent; ctx.Progress?.Invoke(T("Yedek sınanıyor… %{0}", percent)); }
+                }
+            }
+            return problems;
+        }
+
+        /// <summary>
+        /// Girdiyi sonuna kadar okur; eksik ya da bozuksa sorunu, sağlamsa null döndürür. .NET Framework ZIP okurken CRC'ye
+        /// bakmaz: sıkıştırılmadan duran bir fotoğrafın içi bozulsa hata vermezdi, bu yüzden burada hesaplanır.
+        /// </summary>
+        static string ReadThrough(ZipArchiveEntry e, byte[] buffer, CleanContext ctx)
+        {
+            long read = 0;
+            uint crc = 0xFFFFFFFF;
+            using (var s = e.Open())
+                for (int n; (n = s.Read(buffer, 0, buffer.Length)) > 0;)
+                {
+                    ctx.Token.ThrowIfCancellationRequested();
+                    read += n;
+                    for (int i = 0; i < n; i++) crc = CrcTable[(crc ^ buffer[i]) & 0xFF] ^ (crc >> 8);
+                }
+            if (read != e.Length) return T("{0}: eksik okundu", e.FullName);
+            return CrcField?.GetValue(e) is uint expected && expected != ~crc ? T("{0}: içeriği bozulmuş", e.FullName) : null;
+        }
+
+        /// <summary>Girdinin ZIP'te yazılı CRC'si; .NET Framework 4.8'de herkese açık değil.</summary>
+        static readonly System.Reflection.FieldInfo CrcField =
+            typeof(ZipArchiveEntry).GetField("_crc32", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+
+        static readonly uint[] CrcTable = Enumerable.Range(0, 256).Select(n =>
+        {
+            uint c = (uint)n;
+            for (int k = 0; k < 8; k++) c = (c & 1) != 0 ? 0xEDB88320 ^ (c >> 1) : c >> 1;
+            return c;
+        }).ToArray();
+
+        /// <summary>
         /// Paketi baştan sona okur: her girdi açılıp sonuna kadar okunur (bozuk sıkıştırma hata verir) ve boyutu
         /// yedeklenen dosyanınkiyle karşılaştırılır; yedeklenen klasörde olup pakete hiç girmemiş dosya da sorundur.
         /// Sorunları döndürür; boşsa paket sağlam.
@@ -299,10 +360,8 @@ namespace Kahya.Core
                     ctx.Token.ThrowIfCancellationRequested();
                     try
                     {
-                        long read = 0;
-                        using (var s = e.Open())
-                            for (int n; (n = s.Read(buffer, 0, buffer.Length)) > 0;) read += n;
-                        if (read != e.Length) problems.Add(T("{0}: eksik okundu", e.FullName));
+                        var problem = ReadThrough(e, buffer, ctx);
+                        if (problem != null) problems.Add(problem);
                         var source = root + e.FullName.Replace('/', '\\');
                         if (File.Exists(source) && new FileInfo(source).Length != e.Length)
                             problems.Add(T("{0}: boyutu asıl dosyayla uyuşmuyor", e.FullName));

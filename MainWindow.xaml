@@ -2776,11 +2776,14 @@
                                     <DockPanel Margin="0,0,0,6">
                                         <Button x:Name="AutoBackupNowBtn" DockPanel.Dock="Right" Content="Şimdi al" Style="{StaticResource SmallBtn}" Margin="0"
                                                 Click="AutoBackupNow_Click" ToolTip="Otomatik yedeği beklemeden şimdi alır (aşağıdaki ayarlarla)."/>
+                                        <Button x:Name="AutoBackupTestBtn" DockPanel.Dock="Right" Content="Yedeği sına" Style="{StaticResource SmallBtn}" Margin="0,0,6,0"
+                                                Click="AutoBackupTest_Click" ToolTip="Son otomatik yedeği baştan sona okur; bozuk dosya var mı bakar. Hiçbir şeyi değiştirmez."/>
                                         <TextBlock Style="{StaticResource CardIcon}" Text="&#xE823;"/>
                                         <TextBlock Text="Otomatik yedek" Style="{StaticResource CardTitle}"/>
                                     </DockPanel>
                                     <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,0,0,10"
                                                Text="Seçtiğin klasörler, Wi-Fi ve ayarlar düzenli yedeklenir; son 3 yedek tutulur."/>
+                                    <TextBlock x:Name="AutoBackupAlert" Foreground="{DynamicResource Warn}" TextWrapping="Wrap" Margin="0,0,0,10" Visibility="Collapsed"/>
                                     <Border Style="{StaticResource SegBar}" Background="{DynamicResource Row}" HorizontalAlignment="Left">
                                         <StackPanel x:Name="AutoBackupModePanel" Orientation="Horizontal">
                                             <Button Content="Kapalı" Style="{StaticResource Seg}" Tag="off" Click="AutoBackupMode_Click"/>

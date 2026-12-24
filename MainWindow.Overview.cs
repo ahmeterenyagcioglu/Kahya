@@ -61,6 +61,7 @@ namespace Kahya
         double _batteryHealth = -1;
         DateTime? _lastAutoBackup;
         bool _backupChecked;
+        BackupWatch.Alert _backupAlert;
         int _unusedCount;
         GrowthItem _topGrowth;
         long _unusedSize;
@@ -124,6 +125,8 @@ namespace Kahya
                         T("Masaüstü, Belgeler ve Resimler'i haftada bir kendiliğinden yedekleyebilirsin"),
                         T("Otomatik yedeği aç"), () => Tabs.SelectedItem = AutoBackupTab);
             }
+            if (_backupChecked && Settings.AutoBackupMode != "off" && _backupAlert != null)
+                Add(_backupAlert.Key, "\uE7BA", _backupAlert.Title, _backupAlert.Detail, T("Yedeğe bak"), () => Tabs.SelectedItem = AutoBackupTab);
             if (_oldDownloads >= 500L * 1024 * 1024)
                 Add("downloads", "", T("İndirilenler'de {0} eski dosya var", Format.Bytes(_oldDownloads)),
                     T("3 aydan eski kurulum dosyaları ve arşivler"), T("Göz at"), () => Tabs.SelectedItem = DownloadsTab);
@@ -151,7 +154,8 @@ namespace Kahya
         async Task RefreshTipDataAsync()
         {
             var target = _backupTarget;
-            var (old, last, unused) = await Task.Run(() =>
+            var mode = Settings.AutoBackupMode;
+            var (old, last, alert, unused) = await Task.Run(() =>
             {
                 long size = 0;
                 try { size = DownloadsFinder.Find(DownloadsFinder.Folder, 90).Sum(d => d.Size); } catch { }
@@ -167,12 +171,15 @@ namespace Kahya
                         : null;
                 }
                 catch { _topGrowth = null; }
-                return (size, AutoBackup.Latest(target), apps);
+                BackupWatch.Alert problem = null;
+                try { if (mode != "off") problem = BackupWatch.Check(target, mode); } catch { }
+                return (size, AutoBackup.Latest(target), problem, apps);
             });
             _unusedCount = unused.Count;
             _unusedSize = unused.Where(a => a.Size > 0).Sum(a => a.Size);
             _oldDownloads = old;
             _lastAutoBackup = last;
+            _backupAlert = alert;
             _backupChecked = true;
         }
 
