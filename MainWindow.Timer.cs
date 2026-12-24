@@ -86,8 +86,9 @@ namespace Kahya
             catch (Exception ex) { Log("! " + T("Yapılamadı: {0}", ex.Message)); return; }
             if (timer.Action != "sleep")
             {
-                TimerInfo.Text = T("Bilgisayar 1 dakika içinde kapanacak.");
-                if (KahyaDialog.Show(this, T("Bilgisayar 1 dakika içinde kapanacak. Vazgeçmek için İptal'e bas."), "Kahya",
+                bool restart = timer.Action == "restart";
+                TimerInfo.Text = restart ? T("Bilgisayar 1 dakika içinde yeniden başlayacak.") : T("Bilgisayar 1 dakika içinde kapanacak.");
+                if (KahyaDialog.Show(this, TimerInfo.Text + " " + T("Vazgeçmek için İptal'e bas."), "Kahya",
                         MessageBoxButton.OKCancel, MessageBoxImage.Information) == MessageBoxResult.Cancel)
                 {
                     PowerTimer.Abort();

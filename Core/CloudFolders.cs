@@ -84,7 +84,8 @@ namespace Kahya.Core
         public static string BackupFolder(string cloud) => System.IO.Path.Combine(cloud, "Kahya Yedekleri");
 
         /// <summary>
-        /// Otomatik yedek paketini bulut klasörüne kopyalar ve oradaki eski kopyaları siler (bulutta yer az: yalnızca en yenisi kalır).
+        /// Otomatik yedek paketini bulut klasörüne kopyalar ve bu bilgisayarın oradaki eski kopyalarını siler (bulutta yer az:
+        /// yalnızca en yenisi kalır). Aynı bulutu kullanan başka bilgisayarların yedeklerine dokunulmaz.
         /// Eşitlemeyi bulut programı yapar.
         /// </summary>
         public static string CopyBackup(string zip, string cloud, CleanContext ctx)
@@ -99,7 +100,7 @@ namespace Kahya.Core
             if (File.Exists(target)) File.Delete(target);
             File.Move(temp, target);
             foreach (var old in Directory.GetFiles(folder, "Kahya-Yedek-*" + BackupArchive.PackageExtension)
-                                         .Where(f => !f.Equals(target, StringComparison.OrdinalIgnoreCase)))
+                                         .Where(f => AutoBackup.IsOwn(f) && !f.Equals(target, StringComparison.OrdinalIgnoreCase)))
             {
                 try { File.Delete(old); ctx.Log("   " + T("Buluttaki eski kopya silindi: {0}", System.IO.Path.GetFileName(old))); } catch { }
             }

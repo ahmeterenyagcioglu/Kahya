@@ -71,6 +71,22 @@ namespace Kahya.Core
             return BlockedFiles.Contains(Path.GetFileName(path)) || IsBlocked(Path.GetDirectoryName(path));
         }
 
+        /// <summary>
+        /// Masaüstü, Belgeler, OneDrive ya da kullanıcı klasörünün kendisi mi, ya da bunlardan birini içinde mi tutuyor
+        /// (ör. C:\Users). İçlerindeki klasörler için false.
+        /// </summary>
+        public static bool HoldsPersonalFolders(string path)
+        {
+            path = path.TrimEnd('\\');
+            var roots = FormatBackup.PersonalFolders().Select(f => f.Path).Concat(new[]
+            {
+                Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+                Environment.GetEnvironmentVariable("PUBLIC"),
+                Environment.GetEnvironmentVariable("OneDrive"),
+            });
+            return roots.Any(r => AutoBackup.IsInside(r, path));
+        }
+
         /// <summary>Gezinirken alt klasör atlanmalı mı (adı ya da kendisi engelli).</summary>
         public static bool Skip(DirectoryInfo dir) =>
             BlockedNames.Contains(dir.Name) ||

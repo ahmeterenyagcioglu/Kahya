@@ -64,13 +64,34 @@ namespace Kahya.Core
 
         /// <summary>
         /// Klasörün içeriğini ZIP'e koyar (klasörün kendisi değil). Okunamayan dosyalar kayda yazılır ve atlanır;
-        /// atlananların adları döndürülür ki yedek "tamam" denmeden önce kullanıcı bunu görsün.
+        /// atlananların adları döndürülür ki yedek "tamam" denmeden önce kullanıcı bunu görsün. Başka yere giden
+        /// bağlantıların içine girilmez (robocopy /XJ gibi).
         /// </summary>
         public static List<string> Create(string folder, string zipPath, CleanContext ctx)
         {
-            var skipped = new List<string>();
+            // Yarısında okunamayan bir dosya pakette kesik kalır ve ZIP'ten geri çıkarılamaz: paket onsuz baştan yazılır.
+            var broken = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            for (int attempt = 0; ; attempt++)
+            {
+                int before = broken.Count;
+                var skipped = CreateOnce(folder, zipPath, broken, ctx);
+                if (broken.Count == before) return skipped;
+                if (attempt == 3) throw new IOException(T("Bazı dosyalar okunurken değişiyor ya da kilitleniyor; açık programları kapatıp tekrar dene."));
+            }
+        }
+
+        static List<string> CreateOnce(string folder, string zipPath, HashSet<string> broken, CleanContext ctx)
+        {
             var root = LongPath.Of(folder).TrimEnd('\\') + "\\";
-            var files = Directory.GetFiles(root, "*", SearchOption.AllDirectories);
+            var tree = FileTree.Scan(folder);
+            string NameOf(string path) => path.Substring(root.Length).Replace('\\', '/');
+            var skipped = broken.ToList();
+            foreach (var d in tree.Denied)
+            {
+                skipped.Add(NameOf(d));
+                ctx.Log("   ! " + T("{0} klasörü okunamadı, atlandı.", NameOf(d)));
+            }
+            var files = tree.Files.Where(f => !broken.Contains(NameOf(f))).ToList();
             long total = Math.Max(1, files.Sum(f => { try { return new FileInfo(f).Length; } catch { return 0L; } })), done = 0;
             int lastPercent = -1;
 
@@ -82,20 +103,32 @@ namespace Kahya.Core
                 foreach (var file in files)
                 {
                     ctx.Token.ThrowIfCancellationRequested();
-                    var name = file.Substring(root.Length).Replace('\\', '/');
+                    var name = NameOf(file);
+                    // Önce dosya açılır, sonra girdi oluşturulur: kilitli dosya pakete 0 bayt olarak girmesin.
+                    FileStream src = null;
+                    DateTime time = default;
+                    FileAttributes attributes = 0;
                     try
                     {
-                        var level = Stored.Contains(Path.GetExtension(file)) ? CompressionLevel.NoCompression : CompressionLevel.Optimal;
-                        var entry = zip.CreateEntry(name, level);
-                        entry.LastWriteTime = File.GetLastWriteTime(file);
-                        entry.ExternalAttributes = (int)(File.GetAttributes(file) & KeptAttributes);
-                        using (var src = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
-                        using (var dst = entry.Open())
-                            src.CopyTo(dst, 1 << 16);
-                        done += new FileInfo(file).Length;
+                        time = ZipTime(file);
+                        attributes = File.GetAttributes(file) & KeptAttributes;
+                        src = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
                     }
-                    catch (IOException ex) { skipped.Add(name); ctx.Log("   ! " + T("{0} arşive eklenemedi: {1}", name, ex.Message)); }
-                    catch (UnauthorizedAccessException ex) { skipped.Add(name); ctx.Log("   ! " + T("{0} arşive eklenemedi: {1}", name, ex.Message)); }
+                    catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+                    {
+                        skipped.Add(name);
+                        ctx.Log("   ! " + T("{0} arşive eklenemedi: {1}", name, ex.Message));
+                    }
+                    // Pakete yazma hatası (ör. disk doldu) atlanmış dosya sayılmaz: yedek hatayla biter.
+                    if (src != null)
+                        using (src)
+                        {
+                            var entry = zip.CreateEntry(name, Stored.Contains(Path.GetExtension(file)) ? CompressionLevel.NoCompression : CompressionLevel.Optimal);
+                            entry.LastWriteTime = time;
+                            entry.ExternalAttributes = (int)attributes;
+                            using (var dst = entry.Open()) CopyInto(src, dst, name, broken);
+                            done += src.Length;
+                        }
 
                     int percent = (int)(done * 100 / total);
                     if (percent != lastPercent)
@@ -106,12 +139,12 @@ namespace Kahya.Core
                 }
 
                 // Boş klasörler de yedeğe girsin (ZIP'te dosyasız klasör ancak "ad/" girdisiyle durur).
-                foreach (var dir in Directory.GetDirectories(root, "*", SearchOption.AllDirectories))
+                foreach (var dir in tree.Folders)
                 {
                     try
                     {
                         if (Directory.EnumerateFileSystemEntries(dir).Any()) continue;
-                        zip.CreateEntry(dir.Substring(root.Length).Replace('\\', '/') + "/");
+                        zip.CreateEntry(NameOf(dir) + "/");
                     }
                     catch (IOException) { }
                     catch (UnauthorizedAccessException) { }
@@ -120,11 +153,48 @@ namespace Kahya.Core
             return skipped;
         }
 
+        /// <summary>Dosyayı pakete aktarır. Okuma yarıda kesilirse dosya <paramref name="broken"/>'a eklenir; diske yazma hatası fırlatılır.</summary>
+        static void CopyInto(Stream src, Stream dst, string name, HashSet<string> broken)
+        {
+            var buffer = new byte[1 << 16];
+            while (true)
+            {
+                int n;
+                try { n = src.Read(buffer, 0, buffer.Length); }
+                catch (IOException) { broken.Add(name); return; }
+                if (n <= 0) return;
+                dst.Write(buffer, 0, n);
+            }
+        }
+
+        /// <summary>
+        /// Dosyanın tarihi, ZIP'in tutabildiği aralığa (1980-2107) çekilmiş. Dışındaki tek bir dosya bütün yedeği durduruyordu.
+        /// </summary>
+        static DateTime ZipTime(string file)
+        {
+            var min = new DateTime(1980, 1, 1);
+            try
+            {
+                var t = File.GetLastWriteTime(file);
+                return t < min ? min : t.Year > 2107 ? new DateTime(2107, 12, 31) : t;
+            }
+            catch (ArgumentOutOfRangeException) { return min; } // dosyadaki tarih geçersiz
+        }
+
         /// <summary>
         /// Geri yüklemede korunan öznitelikler (ZIP'in "harici öznitelik" alanında, 7-Zip de böyle yazar). Gizli kalmayan
         /// desktop.ini masaüstünde görünür; salt okunur dosya da öyle kalmalı.
         /// </summary>
         const FileAttributes KeptAttributes = FileAttributes.ReadOnly | FileAttributes.Hidden | FileAttributes.System;
+
+        /// <summary>Girdiyi dosyaya çıkarır; gizli / salt okunur işaretleri de geri gelir.</summary>
+        internal static void ExtractEntry(ZipArchiveEntry e, string target, bool overwrite)
+        {
+            if (overwrite && File.Exists(target)) File.SetAttributes(target, FileAttributes.Normal); // salt okunursa üzerine yazılamaz
+            e.ExtractToFile(target, overwrite);
+            var attributes = (FileAttributes)e.ExternalAttributes & KeptAttributes;
+            if (attributes != 0) File.SetAttributes(target, File.GetAttributes(target) | attributes);
+        }
 
         // ───────────── ZIP açıklaması ─────────────
         // ZIP'in sonunda "merkezi dizin sonu" kaydı (22 bayt + açıklama) durur; son 2 baytı açıklamanın uzunluğudur.
@@ -217,7 +287,7 @@ namespace Kahya.Core
             {
                 var entries = zip.Entries.Where(e => !e.FullName.EndsWith("/")).ToList();
                 var names = new HashSet<string>(entries.Select(e => e.FullName), StringComparer.OrdinalIgnoreCase);
-                foreach (var file in Directory.GetFiles(root, "*", SearchOption.AllDirectories))
+                foreach (var file in FileTree.Scan(sourceFolder).Files)
                 {
                     var name = file.Substring(root.Length).Replace('\\', '/');
                     if (!names.Contains(name)) problems.Add(T("{0}: pakette yok", name));
@@ -274,10 +344,7 @@ namespace Kahya.Core
                     var target = LongPath.Of(plain);
                     if (e.FullName.EndsWith("/")) { Directory.CreateDirectory(target); continue; }
                     Directory.CreateDirectory(Path.GetDirectoryName(target));
-                    if (File.Exists(target)) File.SetAttributes(target, FileAttributes.Normal); // salt okunursa üzerine yazılamaz
-                    e.ExtractToFile(target, true);
-                    var attributes = (FileAttributes)e.ExternalAttributes & KeptAttributes;
-                    if (attributes != 0) File.SetAttributes(target, File.GetAttributes(target) | attributes);
+                    ExtractEntry(e, target, true);
                     count++;
                 }
             }
@@ -307,9 +374,7 @@ namespace Kahya.Core
                     if (e.FullName.EndsWith("/")) { Directory.CreateDirectory(LongPath.Of(plain)); continue; }
                     var target = LongPath.Of(FreeName(plain));
                     Directory.CreateDirectory(Path.GetDirectoryName(target));
-                    e.ExtractToFile(target, false);
-                    var attributes = (FileAttributes)e.ExternalAttributes & KeptAttributes;
-                    if (attributes != 0) File.SetAttributes(target, File.GetAttributes(target) | attributes);
+                    ExtractEntry(e, target, false);
                     count++;
                 }
             }

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 using static Kahya.Core.Lang;
 
 namespace Kahya.Core
@@ -284,10 +285,23 @@ namespace Kahya.Core
             catch (Exception ex) { ctx.Log("   ! " + ex.Message); } // biri olmazsa diğerleri yine alınsın
         }
 
-        /// <summary>Hedefteki otomatik yedeklerden en yeni <see cref="Keep"/> tanesi dışındakileri siler.</summary>
+        /// <summary>
+        /// Klasör ya da paket adı bu bilgisayarın otomatik yedeği mi. Aynı USB'yi ya da bulut klasörünü kullanan başka bir
+        /// bilgisayarın yedeği sayılmaz ve silinmez.
+        /// </summary>
+        internal static bool IsOwn(string path, string machine = null)
+        {
+            var name = Path.GetFileName(path);
+            if (name.EndsWith(BackupArchive.PackageExtension, StringComparison.OrdinalIgnoreCase))
+                name = name.Substring(0, name.Length - BackupArchive.PackageExtension.Length);
+            return Regex.IsMatch(name, "^Kahya-Yedek-" + Regex.Escape(FormatBackup.Safe(machine ?? Environment.MachineName)) + @"-\d{4}-\d\d-\d\d_\d{4}(-\d+)?" + Suffix + "$",
+                                 RegexOptions.IgnoreCase);
+        }
+
+        /// <summary>Bu bilgisayarın hedefteki otomatik yedeklerinden en yeni <see cref="Keep"/> tanesi dışındakileri siler.</summary>
         static void Prune(string target, CleanContext ctx)
         {
-            var old = Directory.GetDirectories(target, "Kahya-Yedek-*" + Suffix)
+            var old = Directory.GetDirectories(target, "Kahya-Yedek-*" + Suffix).Where(d => IsOwn(d))
                 .OrderByDescending(d => Directory.GetCreationTimeUtc(d))
                 .Skip(Keep)
                 .ToList();
@@ -297,13 +311,13 @@ namespace Kahya.Core
             }
         }
 
-        /// <summary>Hedefteki en yeni otomatik yedeğin tarihi; yoksa null.</summary>
+        /// <summary>Bu bilgisayarın hedefteki en yeni otomatik yedeğinin tarihi; yoksa null.</summary>
         public static DateTime? Latest(string target)
         {
             try
             {
                 if (string.IsNullOrEmpty(target) || !Directory.Exists(target)) return null;
-                var latest = Directory.GetDirectories(target, "Kahya-Yedek-*" + Suffix)
+                var latest = Directory.GetDirectories(target, "Kahya-Yedek-*" + Suffix).Where(d => IsOwn(d))
                     .Select(d => Directory.GetCreationTime(d)).DefaultIfEmpty().Max();
                 return latest == default ? (DateTime?)null : latest;
             }

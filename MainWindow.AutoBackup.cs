@@ -136,7 +136,7 @@ namespace Kahya
             {
                 var copy = Directory.Exists(CloudFolders.BackupFolder(Settings.AutoBackupCloud))
                     ? Directory.GetFiles(CloudFolders.BackupFolder(Settings.AutoBackupCloud), "Kahya-Yedek-*" + BackupArchive.PackageExtension)
-                               .Select(f => new FileInfo(f)).OrderByDescending(f => f.LastWriteTime).FirstOrDefault()
+                               .Where(f => AutoBackup.IsOwn(f)).Select(f => new FileInfo(f)).OrderByDescending(f => f.LastWriteTime).FirstOrDefault()
                     : null;
                 AutoBackupCloudInfo.Text = copy == null
                     ? T("Sonraki otomatik yedekte kopyalanacak: {0}", CloudFolders.BackupFolder(Settings.AutoBackupCloud))

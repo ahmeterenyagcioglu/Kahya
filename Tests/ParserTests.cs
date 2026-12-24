@@ -643,4 +643,169 @@ namespace Kahya.Tests
             Assert.Equal("Microsoft.VCRedist.2015+.x64", Winget.Friendly("Microsoft.VCRedist.2015+.x64"));
         }
     }
+
+    /// <summary>1.9.8: yedek ve kalıcı silmede veri kaybettiren durumlar.</summary>
+    public class BackupSafetyTests : IDisposable
+    {
+        readonly string _root = Path.Combine(Path.GetTempPath(), "kahya-safe-" + Guid.NewGuid().ToString("N"));
+        readonly CleanContext _ctx = new CleanContext(_ => { }, CancellationToken.None);
+        string P(params string[] parts) => Path.Combine(new[] { _root }.Concat(parts).ToArray());
+
+        public BackupSafetyTests()
+        {
+            Directory.CreateDirectory(P("klasor"));
+            Directory.CreateDirectory(P("disari"));
+            File.WriteAllText(P("klasor", "a.txt"), "a");
+            File.WriteAllText(P("disari", "ozel.txt"), "ozel");
+        }
+
+        public void Dispose() => FileTree.Delete(_root);
+
+        void Junction(string link, string target)
+        {
+            using (var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("cmd.exe", $"/c mklink /J \"{link}\" \"{target}\"") { UseShellExecute = false, CreateNoWindow = true }))
+                p.WaitForExit();
+            Assert.True(FileTree.IsLink(link));
+        }
+
+        static System.Collections.Generic.List<string> Names(string package) => BackupArchive.List(package).Select(e => e.name).ToList();
+
+        [Fact] // Kilitli dosya pakete 0 bayt olarak girip geri yüklerken sağlamının üzerine yazılıyordu.
+        public void Locked_file_is_left_out_not_emptied()
+        {
+            var db = P("klasor", "veri.db");
+            File.WriteAllText(db, "onemli");
+            System.Collections.Generic.List<string> skipped;
+            using (new FileStream(db, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+                skipped = FolderBackup.Create(P("klasor"), P("y.kahya"), _ctx);
+            Assert.Equal(new[] { "veri.db" }, skipped);
+            Assert.Equal(new[] { "a.txt" }, Names(P("y.kahya")));
+
+            // Geri yüklerken yedeğe girememiş dosya "fazla" sayılıp atılmaz.
+            var kept = new System.Collections.Generic.List<string>();
+            FolderBackup.Restore(P("y.kahya"), P("klasor"), "replace", _ctx, kept);
+            Assert.Equal("onemli", File.ReadAllText(db));
+            Assert.Equal(new[] { "veri.db" }, kept);
+        }
+
+        [Fact] // Ortasında kilitli bölge olan dosya (ör. açık bir PST) pakette kesik kalmamalı.
+        public void Partly_locked_file_is_left_out()
+        {
+            var pst = P("klasor", "posta.pst");
+            File.WriteAllBytes(pst, new byte[300000]);
+            System.Collections.Generic.List<string> skipped;
+            using (var fs = new FileStream(pst, FileMode.Open, FileAccess.ReadWrite, FileShare.ReadWrite))
+            {
+                fs.Lock(200000, 10);
+                skipped = FolderBackup.Create(P("klasor"), P("y.kahya"), _ctx);
+                fs.Unlock(200000, 10);
+            }
+            Assert.Equal(new[] { "posta.pst" }, skipped);
+            Assert.Equal(new[] { "a.txt" }, Names(P("y.kahya")));
+        }
+
+        [Fact] // 1.9.7 ve öncesinin paketleri: içindeki boş girdi, dolu dosyanın üzerine yazılmasın.
+        public void Empty_entry_never_replaces_real_file()
+        {
+            File.WriteAllText(P("klasor", "veri.db"), "");
+            FolderBackup.Create(P("klasor"), P("y.kahya"), _ctx);
+            File.WriteAllText(P("klasor", "veri.db"), "onemli");
+            var kept = new System.Collections.Generic.List<string>();
+            FolderBackup.Restore(P("y.kahya"), P("klasor"), "replace", _ctx, kept);
+            Assert.Equal("onemli", File.ReadAllText(P("klasor", "veri.db")));
+            Assert.Equal(new[] { "veri.db" }, kept);
+        }
+
+        [Fact]
+        public void Old_dates_and_attributes_survive()
+        {
+            var f = P("klasor", "eski.txt");
+            File.WriteAllText(f, "x");
+            File.SetLastWriteTime(f, new DateTime(1975, 1, 1));
+            File.SetAttributes(f, FileAttributes.Hidden | FileAttributes.ReadOnly);
+            FolderBackup.Create(P("klasor"), P("y.kahya"), _ctx);
+            FolderBackup.Restore(P("y.kahya"), P("geri"), "replace", _ctx);
+            Assert.Equal(1980, File.GetLastWriteTime(P("geri", "eski.txt")).Year);
+            Assert.Equal(FileAttributes.Hidden | FileAttributes.ReadOnly, File.GetAttributes(P("geri", "eski.txt")) & (FileAttributes.Hidden | FileAttributes.ReadOnly));
+        }
+
+        [Fact] // Bağlantının gösterdiği yer ne yedeğe girer ne de "tamamen değiştir"de silinir.
+        public void Restore_does_not_touch_link_targets()
+        {
+            FolderBackup.Create(P("klasor"), P("y.kahya"), _ctx);
+            File.WriteAllText(P("klasor", "fazla.txt"), "f");
+            Junction(P("klasor", "bag"), P("disari"));
+            FolderBackup.Restore(P("y.kahya"), P("klasor"), "replace", _ctx);
+            Assert.True(File.Exists(P("disari", "ozel.txt")));
+            Assert.False(File.Exists(P("klasor", "fazla.txt")));
+
+            FolderBackup.Create(P("klasor"), P("z.kahya"), _ctx);
+            Assert.Equal(new[] { "a.txt" }, Names(P("z.kahya")));
+        }
+
+        [Fact] // 1.9.7'nin paketinde bağlantının içi de vardı: geri yüklerken klasörün dışına yazılmasın.
+        public void Restore_does_not_write_through_links()
+        {
+            Directory.CreateDirectory(P("klasor", "bag"));
+            File.WriteAllText(P("klasor", "bag", "ozel.txt"), "eski hali");
+            FolderBackup.Create(P("klasor"), P("y.kahya"), _ctx);
+            FileTree.Delete(P("klasor", "bag"));
+            Junction(P("klasor", "bag"), P("disari"));
+            var kept = new System.Collections.Generic.List<string>();
+            FolderBackup.Restore(P("y.kahya"), P("klasor"), "replace", _ctx, kept);
+            Assert.Equal("ozel", File.ReadAllText(P("disari", "ozel.txt")));
+            Assert.Equal(new[] { "bag/ozel.txt" }, kept);
+        }
+
+        [Fact]
+        public void Delete_removes_link_but_not_its_target()
+        {
+            File.SetAttributes(P("disari", "ozel.txt"), FileAttributes.Hidden | FileAttributes.ReadOnly);
+            File.SetAttributes(P("klasor", "a.txt"), FileAttributes.ReadOnly);
+            Junction(P("klasor", "bag"), P("disari"));
+            FileTree.Delete(P("klasor"));
+            Assert.False(Directory.Exists(P("klasor")));
+            Assert.Equal(FileAttributes.Hidden | FileAttributes.ReadOnly, File.GetAttributes(P("disari", "ozel.txt")) & (FileAttributes.Hidden | FileAttributes.ReadOnly));
+        }
+
+        [Fact]
+        public void Delete_reports_locked_file_and_removes_the_rest()
+        {
+            File.WriteAllText(P("klasor", "acik.txt"), "x");
+            using (new FileStream(P("klasor", "acik.txt"), FileMode.Open, FileAccess.Read, FileShare.None))
+                Assert.Equal(32, Assert.ThrowsAny<IOException>(() => FileTree.Delete(P("klasor"))).HResult & 0xFFFF);
+            Assert.True(File.Exists(P("klasor", "acik.txt")));
+            Assert.False(File.Exists(P("klasor", "a.txt")));
+        }
+
+        [Fact]
+        public void Main_folders_are_protected()
+        {
+            var profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            Assert.True(SafePaths.HoldsPersonalFolders(profile));
+            Assert.True(SafePaths.HoldsPersonalFolders(Path.GetDirectoryName(profile)));
+            Assert.True(SafePaths.HoldsPersonalFolders(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory) + "\\"));
+            Assert.False(SafePaths.HoldsPersonalFolders(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "klasor")));
+        }
+
+        [Fact] // Aynı bulutu ya da USB'yi kullanan başka bilgisayarın yedeği silinmesin.
+        public void Other_computers_backups_are_not_ours()
+        {
+            Assert.True(AutoBackup.IsOwn("D:\\Kahya-Yedek-PC-2026-12-24_1200-oto", "PC"));
+            Assert.True(AutoBackup.IsOwn("Kahya-Yedek-PC-2026-12-24_1200-2-oto.kahya", "PC"));
+            Assert.False(AutoBackup.IsOwn("Kahya-Yedek-PC-2-2026-12-24_1200-oto", "PC"));
+            Assert.False(AutoBackup.IsOwn("Kahya-Yedek-DIGER-2026-12-24_1200-oto", "PC"));
+            Assert.False(AutoBackup.IsOwn("Kahya-Yedek-PC-2026-12-24_1200", "PC")); // elle alınan
+
+            var cloud = P("bulut");
+            Directory.CreateDirectory(CloudFolders.BackupFolder(cloud));
+            var own = "Kahya-Yedek-" + FormatBackup.Safe(Environment.MachineName) + "-2026-12-";
+            File.WriteAllText(Path.Combine(CloudFolders.BackupFolder(cloud), "Kahya-Yedek-DIGER_PC-2026-12-01_1200-oto.kahya"), "d");
+            File.WriteAllText(Path.Combine(CloudFolders.BackupFolder(cloud), own + "01_1200-oto.kahya"), "eski");
+            File.WriteAllText(P(own + "24_1200-oto.kahya"), "yeni");
+            CloudFolders.CopyBackup(P(own + "24_1200-oto.kahya"), cloud, _ctx);
+            Assert.Equal(new[] { "Kahya-Yedek-DIGER_PC-2026-12-01_1200-oto.kahya", own + "24_1200-oto.kahya" }.OrderBy(x => x, StringComparer.Ordinal),
+                         Directory.GetFiles(CloudFolders.BackupFolder(cloud)).Select(Path.GetFileName).OrderBy(x => x, StringComparer.Ordinal));
+        }
+    }
 }

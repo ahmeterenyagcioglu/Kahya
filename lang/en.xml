@@ -2435,7 +2435,6 @@
   <t tr="Zamanlayıcı: {0} yapılıyor.">Timer: doing {0}.</t>
   <t tr="Yapılamadı: {0}">Couldn't do it: {0}</t>
   <t tr="Bilgisayar 1 dakika içinde kapanacak.">The PC will shut down in 1 minute.</t>
-  <t tr="Bilgisayar 1 dakika içinde kapanacak. Vazgeçmek için İptal'e bas.">The PC will shut down in 1 minute. Press Cancel to stop it.</t>
   <t tr="Kapatma iptal edildi.">Shutdown cancelled.</t>
   <t tr="Zamanlayıcı">Timer</t>
   <t tr="İndirme bitince">When download finishes</t>
@@ -2468,7 +2467,6 @@
   <t tr="{0} program kapatıldı">{0} programs closed</t>
   <t tr="Artık dosyayı silebilir ya da taşıyabilirsin.">You can now delete or move the file.</t>
   <t tr="Bu silinemez">This can't be deleted</t>
-  <t tr="Sürücülerin kökü, Windows ve program klasörleri buradan silinmez.">Drive roots, Windows and program folders can't be deleted here.</t>
   <t tr="Kalıcı olarak silinsin mi?">Delete permanently?</t>
   <t tr="{0} Geri Dönüşüm Kutusu'na gitmeden silinecek; geri alınamaz.">{0} will be deleted without going to the Recycle Bin; this can't be undone.</t>
   <t tr="Kalıcı sil">Delete permanently</t>
@@ -2484,7 +2482,6 @@
   <t tr="Başka yere…">Somewhere else…</t>
   <t tr="Yedekleniyor…">Backing up…</t>
   <t tr="Yedek hazır">Backup ready</t>
-  <t tr="{0} dosya kullanımda olduğu için yedeğe girmedi.">{0} files were left out of the backup because they were in use.</t>
   <t tr="Klasörde göster">Show in folder</t>
   <t tr="Bu bir klasör yedeği değil">This is not a folder backup</t>
   <t tr="{0} klasörünü geri yükle">Restore the {0} folder</t>
@@ -2560,4 +2557,14 @@
   <t tr="Gereken ek bileşenler:">Required components:</t>
   <t tr="15 Aralık 2026">15 December 2026</t>
   <t tr="• Hafif mod (Ayarlar): eski bilgisayarlarda saydam arka plan, geçişler ve gölgeler kapanır; 8 GB'tan az RAM ya da zayıf ekran kartında kendiliğinden açılır\n• Düzeltme: Windows Update listesinde yanlış, çok büyük indirme boyutları görünüyordu (ör. 94,7 GB)\n• Düzeltme: uygulama güncellerken işlem kaydında kalan İngilizce satırlar\n• Kahya artık GPL-3.0 lisanslı açık kaynak">• Lite mode (Settings): turns off the translucent background, transitions and shadows on older PCs; turns on by itself with less than 8 GB RAM or a weak graphics card\n• Fix: the Windows Update list showed wrong, very large download sizes (e.g. 94.7 GB)\n• Fix: leftover English lines in the log while updating apps\n• Kahya is now open source under GPL-3.0</t>
+  <t tr="Bazı dosyalar okunurken değişiyor ya da kilitleniyor; açık programları kapatıp tekrar dene.">Some files keep changing or getting locked while being read; close open programs and try again.</t>
+  <t tr="{0} klasörü okunamadı, atlandı.">Folder {0} couldn't be read, skipped.</t>
+  <t tr="{0} değiştirilmedi.">{0} was left unchanged.</t>
+  <t tr="Sürücülerin kökü, Windows ve program klasörleri, Masaüstü ve Belgeler gibi ana klasörler buradan silinmez.">Drive roots, Windows and program folders, and main folders like Desktop and Documents can't be deleted here.</t>
+  <t tr="{0} öğe yedeğe girmedi (açık bir programda ya da erişilemiyor):">{0} items were left out of the backup (open in a program or not accessible):</t>
+  <t tr="Başka yere giden {0} bağlantı klasörünün içi yedeğe girmedi.">The contents of {0} link folders pointing elsewhere were not backed up.</t>
+  <t tr="{0} dosyaya dokunulmadı: yedekte yok, yedekte boş ya da başka yere giden bir bağlantının içinde.">{0} files were left alone: missing or empty in the backup, or inside a link pointing elsewhere.</t>
+  <t tr="Kahya: süre doldu, bilgisayar 1 dakika içinde kapanacak.">Kahya: time's up, the PC will shut down in 1 minute.</t>
+  <t tr="Bilgisayar 1 dakika içinde yeniden başlayacak.">The PC will restart in 1 minute.</t>
+  <t tr="Vazgeçmek için İptal'e bas.">Press Cancel to stop it.</t>
 </language>

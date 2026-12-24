@@ -147,9 +147,9 @@ namespace Kahya
         {
             var full = Path.GetFullPath(_path).TrimEnd('\\');
             bool isDir = Directory.Exists(full);
-            if (Path.GetPathRoot(full).TrimEnd('\\').Equals(full, StringComparison.OrdinalIgnoreCase) || (isDir ? SafePaths.IsBlocked(full) : SafePaths.IsBlockedFile(full)))
+            if (Path.GetPathRoot(full).TrimEnd('\\').Equals(full, StringComparison.OrdinalIgnoreCase) || (isDir ? SafePaths.IsBlocked(full) || SafePaths.HoldsPersonalFolders(full) : SafePaths.IsBlockedFile(full)))
             {
-                Show(T("Bu silinemez"), T("Sürücülerin kökü, Windows ve program klasörleri buradan silinmez."), "");
+                Show(T("Bu silinemez"), T("Sürücülerin kökü, Windows ve program klasörleri, Masaüstü ve Belgeler gibi ana klasörler buradan silinmez."), "");
                 return;
             }
             Show(T("Kalıcı olarak silinsin mi?"),
@@ -159,20 +159,7 @@ namespace Kahya
                 Show(T("Siliniyor…"), "", "", busy: true);
                 try
                 {
-                    await Task.Run(() =>
-                    {
-                        if (isDir)
-                        {
-                            foreach (var f in Directory.GetFiles(LongPath.Of(full), "*", SearchOption.AllDirectories))
-                                File.SetAttributes(f, FileAttributes.Normal);
-                            Directory.Delete(LongPath.Of(full), true);
-                        }
-                        else
-                        {
-                            File.SetAttributes(LongPath.Of(full), FileAttributes.Normal);
-                            File.Delete(LongPath.Of(full));
-                        }
-                    });
+                    await Task.Run(() => FileTree.Delete(full));
                     Show(T("Silindi"), "", "");
                 }
                 catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
@@ -209,7 +196,15 @@ namespace Kahya
         {
             Show(T("Yedekleniyor…"), "", "", busy: true);
             var skipped = await Task.Run(() => FolderBackup.Create(_path, package, Context()));
-            Show(T("Yedek hazır"), package + (skipped.Count > 0 ? "\n\n" + T("{0} dosya kullanımda olduğu için yedeğe girmedi.", skipped.Count) : ""), "");
+            var text = package;
+            if (skipped.Count > 0)
+                text += "\n\n⚠ " + T("{0} öğe yedeğe girmedi (açık bir programda ya da erişilemiyor):", skipped.Count) + "\n" +
+                        string.Join("\n", skipped.Take(5)) + (skipped.Count > 5 ? "\n…" : "");
+            // Görünür bağlantılar: kullanıcı içindekileri de yedeklendi sanmasın. (Belgeler'deki gizli "Müziğim" gibi olanlar söylenmez.)
+            var links = await Task.Run(() => FileTree.Scan(_path).Links.Where(l => (File.GetAttributes(l) & FileAttributes.Hidden) == 0).ToList());
+            if (links.Count > 0)
+                text += "\n\n" + T("Başka yere giden {0} bağlantı klasörünün içi yedeğe girmedi.", links.Count);
+            Show(T("Yedek hazır"), text, "");
             Primary(T("Klasörde göster"), () => { Process.Start("explorer.exe", $"/select,\"{package}\""); Close(); return Task.CompletedTask; });
         }
 
@@ -335,8 +330,11 @@ namespace Kahya
         {
             var m = mode();
             Show(T("Geri yükleniyor…"), "", "", busy: true);
-            var written = await Task.Run(() => FolderBackup.Restore(_path, target, m, Context()));
-            Show(T("Geri yüklendi"), written, "");
+            var kept = new List<string>();
+            var written = await Task.Run(() => FolderBackup.Restore(_path, target, m, Context(), kept));
+            Show(T("Geri yüklendi"), written + (kept.Count == 0 ? "" : "\n\n" +
+                 T("{0} dosyaya dokunulmadı: yedekte yok, yedekte boş ya da başka yere giden bir bağlantının içinde.", kept.Count) + "\n" +
+                 string.Join("\n", kept.Take(5)) + (kept.Count > 5 ? "\n…" : "")), "");
             Primary(T("Klasörü aç"), () => { Process.Start("explorer.exe", $"\"{written}\""); Close(); return Task.CompletedTask; });
         }
     }

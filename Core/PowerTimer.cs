@@ -73,7 +73,7 @@ namespace Kahya.Core
                     Process.Start(new ProcessStartInfo("shutdown.exe", "/r /t 60 /c \"" + T("Kahya: bilgisayar 1 dakika içinde yeniden başlayacak.") + "\"") { UseShellExecute = false, CreateNoWindow = true });
                     break;
                 default:
-                    Process.Start(new ProcessStartInfo("shutdown.exe", "/s /t 60 /c \"" + T("Kahya: indirme bitti, bilgisayar 1 dakika içinde kapanacak.") + "\"") { UseShellExecute = false, CreateNoWindow = true });
+                    Process.Start(new ProcessStartInfo("shutdown.exe", "/s /t 60 /c \"" + (Deadline == null ? T("Kahya: indirme bitti, bilgisayar 1 dakika içinde kapanacak.") : T("Kahya: süre doldu, bilgisayar 1 dakika içinde kapanacak.")) + "\"") { UseShellExecute = false, CreateNoWindow = true });
                     break;
             }
         }
