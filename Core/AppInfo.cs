@@ -40,6 +40,11 @@ namespace Kahya.Core
         {
             new ReleaseNote
             {
+                Version = "1.9.8", Date = T("24 Aralık 2026"),
+                Notes = T("• Yedek güvencesi: otomatik yedek gecikirse ya da alınamazsa Genel bakış'ta uyarı; 'Yedeği sına' son yedeği baştan sona okuyup bozuk dosya arar\n• Düzeltme: klasör yedeğinde kilitli dosya boş kaydediliyor, geri yüklerken sağlamının üzerine yazılabiliyordu\n• Düzeltme: klasör yedeğini 'tamamen değiştir' ile geri yüklemek, klasördeki bağlantıların gösterdiği yerdeki dosyaları da silebiliyordu\n• Düzeltme: aynı bulutu ya da USB'yi kullanan başka bilgisayarın otomatik yedekleri silinebiliyordu\n• Düzeltme: çok eski tarihli tek bir dosya bütün yedeği durduruyordu; Belgeler sağ tıkla yedeklenemiyordu\n• Masaüstü ve Belgeler gibi ana klasörler artık sağ tıkla kalıcı silinemez")
+            },
+            new ReleaseNote
+            {
                 Version = "1.9.7", Date = T("15 Aralık 2026"),
                 Notes = T("• Hafif mod (Ayarlar): eski bilgisayarlarda saydam arka plan, geçişler ve gölgeler kapanır; 8 GB'tan az RAM ya da zayıf ekran kartında kendiliğinden açılır\n• Düzeltme: Windows Update listesinde yanlış, çok büyük indirme boyutları görünüyordu (ör. 94,7 GB)\n• Düzeltme: uygulama güncellerken işlem kaydında kalan İngilizce satırlar\n• Kahya artık GPL-3.0 lisanslı açık kaynak")
             },
